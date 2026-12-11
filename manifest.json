@@ -1,0 +1,10 @@
+{
+  "id": "todo-archiver",
+  "name": "Todo Archiver",
+  "version": "0.4.0",
+  "minAppVersion": "1.5.0",
+  "description": "TODO.todo 主区域定制界面，记录添加日期与截止日期，捕获与勾选，自动归档。",
+  "author": "nixgnauhcuy",
+  "authorUrl": "https://github.com/nixgnauhcuy",
+  "isDesktopOnly": true
+}

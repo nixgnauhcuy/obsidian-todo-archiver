@@ -1,0 +1,810 @@
+.todo-archiver-page {
+  position: relative;
+  isolation: isolate;
+  display: flex;
+  flex-direction: column;
+  gap: 24px;
+  width: 100%;
+  max-width: 1040px;
+  min-height: 100%;
+  margin: 0 auto;
+  padding: 40px 28px 56px;
+  overflow-y: auto;
+  box-sizing: border-box;
+}
+
+.todo-archiver-page::before {
+  content: "";
+  position: absolute;
+  inset: 0 0 auto;
+  height: 300px;
+  background: radial-gradient(
+    60% 100% at 15% 0%,
+    color-mix(in srgb, var(--interactive-accent) 8%, transparent),
+    transparent 70%
+  );
+  pointer-events: none;
+  z-index: -1;
+}
+
+.todo-archiver-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+.todo-archiver-heading {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-width: 0;
+}
+
+.todo-archiver-progress {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex: none;
+}
+
+.todo-archiver-progress-ring {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex: none;
+  width: 54px;
+  height: 54px;
+  border-radius: 50%;
+  background: conic-gradient(
+    var(--interactive-accent) calc(var(--progress, 0) * 1%),
+    var(--background-modifier-border) 0
+  );
+}
+
+.todo-archiver-progress-ring::before {
+  content: "";
+  position: absolute;
+  inset: 5px;
+  border-radius: 50%;
+  background: var(--background-primary);
+}
+
+.todo-archiver-progress-value {
+  position: relative;
+  font-size: var(--font-ui-smaller);
+  font-weight: 700;
+  color: var(--text-normal);
+  font-variant-numeric: tabular-nums;
+}
+
+.todo-archiver-progress-text {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.todo-archiver-progress-title {
+  font-size: var(--font-ui-smaller);
+  color: var(--text-faint);
+  letter-spacing: 0.04em;
+}
+
+.todo-archiver-progress-detail {
+  font-size: var(--font-ui-small);
+  font-weight: 600;
+  color: var(--text-normal);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.todo-archiver-title {
+  display: flex;
+  align-items: center;
+  font-size: calc(var(--font-ui-large) * 1.5);
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  line-height: 1.15;
+  color: var(--text-normal);
+}
+
+.todo-archiver-title::before {
+  content: "";
+  width: 4px;
+  height: 0.85em;
+  margin-right: 10px;
+  border-radius: 2px;
+  background: var(--interactive-accent);
+}
+
+.todo-archiver-date {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  flex: none;
+  padding: 4px 10px;
+  border-radius: 999px;
+  background: var(--background-secondary);
+  border: 1px solid var(--background-modifier-border);
+  color: var(--text-muted);
+  font-size: var(--font-ui-smaller);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.todo-archiver-date-icon {
+  display: flex;
+  color: var(--text-faint);
+}
+
+.todo-archiver-date-icon svg {
+  width: 14px;
+  height: 14px;
+}
+
+.todo-archiver-capture {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 5px;
+  border-radius: var(--radius-m);
+  background: var(--background-secondary);
+  background: linear-gradient(
+    180deg,
+    color-mix(in srgb, var(--background-secondary) 92%, var(--interactive-accent) 8%),
+    var(--background-secondary) 96px
+  );
+  border: 1px solid var(--background-modifier-border);
+  transition: border-color 150ms ease, box-shadow 150ms ease;
+}
+
+.todo-archiver-capture:hover {
+  border-color: var(--background-modifier-border-hover);
+}
+
+.todo-archiver-capture:focus-within {
+  border-color: var(--interactive-accent);
+  box-shadow: 0 0 0 2px var(--background-modifier-border-focus);
+}
+
+.todo-archiver-capture-icon {
+  display: flex;
+  flex: none;
+  margin-left: 8px;
+  color: var(--text-faint);
+}
+
+.todo-archiver-capture-icon svg {
+  width: 16px;
+  height: 16px;
+}
+
+.todo-archiver-capture input {
+  flex: 1;
+  min-width: 0;
+  height: 40px;
+  padding: 0 4px;
+  font-size: var(--font-ui-medium);
+  border: none;
+  background: transparent;
+  color: var(--text-normal);
+  outline: none;
+}
+
+.todo-archiver-capture input::placeholder {
+  color: var(--text-faint);
+}
+
+.todo-archiver-capture input:focus {
+  border: none;
+  box-shadow: none;
+  outline: none;
+}
+
+.todo-archiver-capture input[type="date"] {
+  flex: none;
+  width: 150px;
+  padding: 0 6px;
+  border-left: 1px solid var(--background-modifier-border);
+  border-radius: 0;
+  color: var(--text-muted);
+  font-size: var(--font-ui-small);
+}
+
+.todo-archiver-capture button {
+  flex: none;
+  height: 40px;
+  padding: 0 18px;
+  font-weight: 600;
+  border-radius: var(--radius-s);
+}
+
+.todo-archiver-capture button.mod-cta {
+  box-shadow: 0 4px 14px color-mix(in srgb, var(--interactive-accent) 22%, transparent);
+  transition: box-shadow 150ms ease, background-color 150ms ease;
+}
+
+.todo-archiver-capture button.mod-cta:hover {
+  box-shadow: 0 5px 18px color-mix(in srgb, var(--interactive-accent) 30%, transparent);
+}
+
+.todo-archiver-columns {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(300px, 0.6fr);
+  gap: 24px;
+  align-items: start;
+}
+
+.todo-archiver-main,
+.todo-archiver-side {
+  min-width: 0;
+}
+
+.todo-archiver-side {
+  position: sticky;
+  top: 24px;
+  max-height: calc(100vh - 48px);
+  overflow-y: auto;
+}
+
+.todo-archiver-list {
+  display: flex;
+  flex-direction: column;
+  padding: 6px;
+  border-radius: var(--radius-m);
+  background: var(--background-secondary);
+  background: linear-gradient(
+    180deg,
+    color-mix(in srgb, var(--background-secondary) 92%, var(--interactive-accent) 8%),
+    var(--background-secondary) 96px
+  );
+  border: 1px solid var(--background-modifier-border);
+}
+
+.todo-archiver-list-header {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 10px 10px;
+  border-bottom: 1px solid var(--background-modifier-border);
+}
+
+.todo-archiver-row {
+  position: relative;
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  min-height: 44px;
+  padding: 11px 12px;
+  border-radius: var(--radius-s);
+  cursor: default;
+  line-height: 1.45;
+  font-size: var(--font-ui-medium);
+  color: var(--text-normal);
+  transition: background-color 160ms ease;
+}
+
+.todo-archiver-row::before {
+  content: "";
+  position: absolute;
+  left: 0;
+  top: 10px;
+  bottom: 10px;
+  width: 2px;
+  border-radius: 2px;
+  background: transparent;
+  transition: background-color 160ms ease;
+}
+
+.todo-archiver-row:hover::before,
+.todo-archiver-row:focus-within::before {
+  background: var(--interactive-accent);
+}
+
+.todo-archiver-row-overdue::before {
+  background: var(--text-error);
+  opacity: 0.6;
+}
+
+.todo-archiver-row + .todo-archiver-row {
+  border-top: 1px solid var(--background-modifier-border);
+  border-radius: 0;
+}
+
+.todo-archiver-row:hover {
+  background: var(--background-modifier-hover);
+}
+
+.todo-archiver-row:focus-within {
+  outline: 2px solid var(--interactive-accent);
+  outline-offset: -2px;
+}
+
+.todo-archiver-checkbox {
+  position: relative;
+  display: flex;
+  flex: none;
+  align-self: stretch;
+  align-items: flex-start;
+  justify-content: center;
+  width: 32px;
+  padding-top: 3px;
+  cursor: pointer;
+}
+
+.todo-archiver-checkbox input[type="checkbox"] {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: 0;
+  opacity: 0;
+  pointer-events: none;
+}
+
+.todo-archiver-checkbox-mark {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 18px;
+  height: 18px;
+  border: 1.5px solid var(--background-modifier-border);
+  border-radius: 50%;
+  background: transparent;
+  transition: border-color 150ms ease, background-color 150ms ease;
+}
+
+.todo-archiver-checkbox:hover .todo-archiver-checkbox-mark {
+  border-color: var(--interactive-accent);
+  background: color-mix(in srgb, var(--interactive-accent) 12%, transparent);
+}
+
+.todo-archiver-checkbox input:focus-visible + .todo-archiver-checkbox-mark {
+  outline: 2px solid var(--interactive-accent);
+  outline-offset: 2px;
+}
+
+.todo-archiver-checkbox input:checked + .todo-archiver-checkbox-mark {
+  border-color: var(--interactive-accent);
+  background: var(--interactive-accent);
+  animation: todo-archiver-check-pop 160ms cubic-bezier(0.2, 1.5, 0.4, 1);
+}
+
+.todo-archiver-checkbox input:checked + .todo-archiver-checkbox-mark::after {
+  content: "";
+  width: 8px;
+  height: 4px;
+  border-left: 1.5px solid var(--text-on-accent);
+  border-bottom: 1.5px solid var(--text-on-accent);
+  transform: rotate(-45deg) translateY(-1px);
+  animation: todo-archiver-check-in 160ms ease-out;
+}
+
+@keyframes todo-archiver-check-pop {
+  0% {
+    transform: scale(0.72);
+  }
+  60% {
+    transform: scale(1.14);
+  }
+  100% {
+    transform: scale(1);
+  }
+}
+
+@keyframes todo-archiver-check-in {
+  0% {
+    transform: rotate(-45deg) translateY(-1px) scale(0.3);
+    opacity: 0;
+  }
+  100% {
+    transform: rotate(-45deg) translateY(-1px) scale(1);
+    opacity: 1;
+  }
+}
+
+.todo-archiver-checkbox input:disabled + .todo-archiver-checkbox-mark {
+  opacity: 0.45;
+}
+
+.todo-archiver-row.todo-archiver-row-completing {
+  background: color-mix(in srgb, var(--text-success) 12%, transparent);
+  opacity: 0;
+  transform: translateX(8px);
+  transition: opacity 180ms ease, transform 180ms ease;
+  pointer-events: none;
+}
+
+.todo-archiver-text {
+  overflow-wrap: anywhere;
+}
+
+.todo-archiver-task {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+  cursor: text;
+}
+
+.todo-archiver-task-date {
+  font-size: var(--font-ui-smaller);
+  color: var(--text-faint);
+  font-variant-numeric: tabular-nums;
+}
+
+.todo-archiver-task-due {
+  font-size: var(--font-ui-smaller);
+  color: var(--text-muted);
+  font-variant-numeric: tabular-nums;
+}
+
+.todo-archiver-task-due-today {
+  color: var(--text-accent);
+  font-weight: 600;
+}
+
+.todo-archiver-task-due-overdue {
+  color: var(--text-error);
+  font-weight: 600;
+}
+
+.todo-archiver-edit,
+.todo-archiver-delete,
+.todo-archiver-restore {
+  display: flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  height: 28px;
+  padding: 0;
+  border: none;
+  border-radius: var(--radius-s);
+  background: none;
+  box-shadow: none;
+  color: var(--text-faint);
+  cursor: pointer;
+  opacity: 0;
+  transition: opacity 150ms ease, background-color 150ms ease, color 150ms ease;
+}
+
+.todo-archiver-edit,
+.todo-archiver-delete {
+  margin-top: 2px;
+}
+
+.todo-archiver-restore {
+  width: 24px;
+  height: 24px;
+}
+
+.todo-archiver-row:hover .todo-archiver-edit,
+.todo-archiver-row:focus-within .todo-archiver-edit,
+.todo-archiver-row:hover .todo-archiver-delete,
+.todo-archiver-row:focus-within .todo-archiver-delete,
+.todo-archiver-done:hover .todo-archiver-restore,
+.todo-archiver-done:focus-within .todo-archiver-restore {
+  opacity: 1;
+}
+
+.todo-archiver-edit:hover,
+.todo-archiver-restore:hover {
+  background: var(--background-modifier-hover);
+  color: var(--text-normal);
+}
+
+.todo-archiver-delete:hover {
+  background: var(--background-modifier-hover);
+  color: var(--text-error);
+}
+
+.todo-archiver-edit[hidden] {
+  display: none;
+}
+
+.todo-archiver-row-editing .todo-archiver-delete {
+  display: none;
+}
+
+.todo-archiver-edit svg,
+.todo-archiver-delete svg,
+.todo-archiver-restore svg {
+  width: 16px;
+  height: 16px;
+}
+
+.todo-archiver-restore svg {
+  width: 14px;
+  height: 14px;
+}
+
+.todo-archiver-row-editing {
+  background: var(--background-modifier-hover);
+}
+
+.todo-archiver-edit-input {
+  width: 100%;
+  padding: 2px 4px;
+  border: 1px solid var(--interactive-accent);
+  border-radius: var(--radius-s);
+  background: var(--background-primary);
+  color: var(--text-normal);
+  font: inherit;
+  outline: none;
+  box-shadow: 0 0 0 2px var(--background-modifier-border-focus);
+}
+
+@media (hover: none) {
+  .todo-archiver-edit,
+  .todo-archiver-delete,
+  .todo-archiver-restore {
+    opacity: 1;
+  }
+}
+
+.todo-archiver-empty {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 32px 16px;
+  color: var(--text-faint);
+  text-align: center;
+}
+
+.todo-archiver-empty-icon {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 56px;
+  height: 56px;
+  border-radius: 50%;
+  background: color-mix(in srgb, var(--text-success) 12%, var(--background-modifier-hover));
+  color: var(--text-success);
+  box-shadow: 0 0 0 8px color-mix(in srgb, var(--text-success) 8%, transparent);
+}
+
+.todo-archiver-empty-icon::after {
+  content: "";
+  position: absolute;
+  inset: -16px;
+  border-radius: 50%;
+  border: 1px dashed color-mix(in srgb, var(--text-success) 28%, transparent);
+  pointer-events: none;
+}
+
+.todo-archiver-empty-icon svg {
+  width: 28px;
+  height: 28px;
+}
+
+.todo-archiver-empty-text {
+  font-size: var(--font-ui-small);
+  font-style: italic;
+}
+
+.todo-archiver-section {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 16px;
+  border-radius: var(--radius-m);
+  background: var(--background-secondary);
+  background: linear-gradient(
+    180deg,
+    color-mix(in srgb, var(--background-secondary) 92%, var(--interactive-accent) 8%),
+    var(--background-secondary) 96px
+  );
+  border: 1px solid var(--background-modifier-border);
+}
+
+.todo-archiver-capture,
+.todo-archiver-list,
+.todo-archiver-section {
+  background: color-mix(in srgb, var(--background-secondary) 90%, transparent);
+  background: linear-gradient(
+    180deg,
+    color-mix(in srgb, var(--background-secondary) 86%, transparent),
+    color-mix(in srgb, var(--background-secondary) 92%, transparent) 96px
+  );
+  box-shadow:
+    inset 0 1px 0 color-mix(in srgb, white 5%, transparent),
+    0 1px 2px color-mix(in srgb, var(--background-modifier-box-shadow) 55%, transparent),
+    0 14px 32px -22px var(--background-modifier-box-shadow);
+  backdrop-filter: blur(12px) saturate(1.05);
+  -webkit-backdrop-filter: blur(12px) saturate(1.05);
+}
+
+.todo-archiver-section-header {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.todo-archiver-section-icon {
+  display: flex;
+  flex: none;
+  color: var(--text-faint);
+}
+
+.todo-archiver-section-icon svg {
+  width: 14px;
+  height: 14px;
+}
+
+.todo-archiver-section-title {
+  font-size: var(--font-ui-smaller);
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  color: var(--text-muted);
+}
+
+.todo-archiver-badge {
+  min-width: 20px;
+  padding: 1px 6px;
+  border-radius: 999px;
+  background: var(--background-modifier-hover);
+  color: var(--text-muted);
+  font-size: var(--font-ui-smaller);
+  font-variant-numeric: tabular-nums;
+  text-align: center;
+}
+
+.todo-archiver-done-list {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.todo-archiver-done {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  font-size: var(--font-ui-small);
+  color: var(--text-muted);
+  line-height: 1.45;
+}
+
+.todo-archiver-done-mark {
+  display: flex;
+  flex: none;
+  margin-top: 1px;
+  color: var(--text-success);
+}
+
+.todo-archiver-done-mark svg {
+  width: 15px;
+  height: 15px;
+}
+
+.todo-archiver-done-text {
+  flex: 1;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.todo-archiver-done-date {
+  flex: none;
+  color: var(--text-faint);
+  font-size: var(--font-ui-smaller);
+  font-variant-numeric: tabular-nums;
+}
+
+.todo-archiver-empty-done {
+  font-size: var(--font-ui-small);
+  font-style: italic;
+  color: var(--text-faint);
+}
+
+.todo-archiver-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 32px;
+  margin-left: auto;
+  padding: 4px 12px;
+  border-radius: var(--radius-s);
+  background: var(--background-primary);
+  border: 1px solid var(--background-modifier-border);
+  box-shadow: none;
+  color: var(--text-muted);
+  cursor: pointer;
+  font-size: var(--font-ui-smaller);
+  white-space: nowrap;
+  transition: background-color 150ms ease, border-color 150ms ease, color 150ms ease;
+}
+
+.todo-archiver-link:hover {
+  background: var(--background-modifier-hover);
+  border-color: var(--background-modifier-border-hover);
+  color: var(--text-normal);
+  text-decoration: none;
+}
+
+.todo-archiver-link-icon {
+  display: flex;
+}
+
+.todo-archiver-link-icon svg {
+  width: 14px;
+  height: 14px;
+}
+
+.todo-archiver-page :focus-visible {
+  outline: 2px solid var(--interactive-accent);
+  outline-offset: 2px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .todo-archiver-capture,
+  .todo-archiver-capture button.mod-cta,
+  .todo-archiver-capture input,
+  .todo-archiver-row,
+  .todo-archiver-row::before,
+  .todo-archiver-row-completing,
+  .todo-archiver-checkbox-mark,
+  .todo-archiver-edit,
+  .todo-archiver-delete,
+  .todo-archiver-restore,
+  .todo-archiver-link {
+    transition: none;
+  }
+
+  .todo-archiver-checkbox input:checked + .todo-archiver-checkbox-mark,
+  .todo-archiver-checkbox input:checked + .todo-archiver-checkbox-mark::after {
+    animation: none;
+  }
+}
+
+@media (max-width: 720px) {
+  .todo-archiver-page {
+    max-width: 760px;
+  }
+
+  .todo-archiver-columns {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .todo-archiver-side {
+    position: static;
+    max-height: none;
+    overflow: visible;
+  }
+}
+
+@media (max-width: 520px) {
+  .todo-archiver-page {
+    gap: 20px;
+    padding: 24px 16px 40px;
+  }
+
+  .todo-archiver-header {
+    align-items: center;
+  }
+
+  .todo-archiver-title {
+    font-size: calc(var(--font-ui-large) * 1.25);
+  }
+
+  .todo-archiver-capture {
+    flex-wrap: wrap;
+  }
+
+  .todo-archiver-capture input {
+    min-width: 0;
+  }
+
+  .todo-archiver-capture input[type="date"] {
+    width: 132px;
+  }
+
+  .todo-archiver-capture button {
+    flex: 1 0 100%;
+    width: 100%;
+  }
+}

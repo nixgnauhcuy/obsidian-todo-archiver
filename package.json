@@ -1,0 +1,33 @@
+{
+  "name": "obsidian-todo-archiver",
+  "version": "0.4.0",
+  "description": "Capture todos in TODO.todo, track due dates, and archive completed tasks automatically.",
+  "private": true,
+  "type": "module",
+  "author": "nixgnauhcuy",
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/nixgnauhcuy/obsidian-todo-archiver.git"
+  },
+  "homepage": "https://github.com/nixgnauhcuy/obsidian-todo-archiver#readme",
+  "bugs": {
+    "url": "https://github.com/nixgnauhcuy/obsidian-todo-archiver/issues"
+  },
+  "keywords": [
+    "obsidian",
+    "todo",
+    "archive"
+  ],
+  "scripts": {
+    "typecheck": "tsc --noEmit",
+    "test": "esbuild src/core.ts --bundle --platform=node --format=cjs --outfile=test/core.cjs && node test/core.test.cjs",
+    "build": "node esbuild.config.mjs production"
+  },
+  "devDependencies": {
+    "@types/node": "^22.10.2",
+    "esbuild": "^0.24.2",
+    "obsidian": "^1.7.2",
+    "typescript": "^5.7.2"
+  }
+}
