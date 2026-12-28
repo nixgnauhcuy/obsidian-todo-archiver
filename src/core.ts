@@ -1,6 +1,35 @@
 export const TODO_PATH = "TODO.todo";
 export const ARCHIVE_PATH = "TODO-Archive.md";
 
+export const INBOX_LABEL = "收件箱";
+
+export const PROJECT_COLORS = [
+  { key: "blue", label: "蓝色" },
+  { key: "cyan", label: "青色" },
+  { key: "green", label: "绿色" },
+  { key: "orange", label: "橙色" },
+  { key: "red", label: "红色" },
+  { key: "pink", label: "粉色" },
+  { key: "purple", label: "紫色" },
+  { key: "yellow", label: "黄色" },
+] as const;
+
+export type ProjectMeta = {
+  name: string;
+  color: string;
+  desc: string;
+  due: string;
+};
+
+export type ProjectStats = {
+  key: string;
+  total: number;
+  todo: number;
+  doing: number;
+  done: number;
+  percent: number;
+};
+
 const TASK_RE = /^- \[[ xX]\] /;
 const CHECKED_RE = /^- \[[xX]\] /;
 const STAMP_ANY_RE = / ✅ (\d{4}-\d{2}-\d{2} \d{2}:\d{2})/;
@@ -10,6 +39,8 @@ const CREATED_RE = / ➕ (\d{4}-\d{2}-\d{2})/;
 const CREATED_ALL_RE = / ➕ \d{4}-\d{2}-\d{2}/g;
 const DUE_RE = /(?:^| )📅 (\d{4}-\d{2}-\d{2})/;
 const DUE_ALL_RE = /(?:^| )📅 \d{4}-\d{2}-\d{2}/g;
+const PROJECT_RE = /(?:^| )📁 ([^📅➕✅]+?)(?= 📅 | ➕ | ✅ |$)/;
+const PROJECT_ALL_RE = /(?:^| )📁 [^📅➕✅]+?(?= 📅 | ➕ | ✅ |$)/g;
 const HEADING_RE = /^## (\d{4}-\d{2})$/;
 
 export type Entry = {
@@ -35,8 +66,11 @@ export function appendTask(
   text: string,
   created?: string,
   due?: string,
+  project?: string,
 ): string {
-  const line = `- [ ] ${text}${due ? ` 📅 ${due}` : ""}${created ? ` ➕ ${created}` : ""}`;
+  const line = `- [ ] ${text}${project ? ` 📁 ${project}` : ""}${due ? ` 📅 ${due}` : ""}${
+    created ? ` ➕ ${created}` : ""
+  }`;
   return appendLine(content, line);
 }
 
@@ -46,6 +80,19 @@ export function dueDate(line: string): string | null {
 
 export function stripDue(text: string): string {
   return text.replace(DUE_ALL_RE, "").trim();
+}
+
+export function taskProject(line: string): string | null {
+  return line.match(PROJECT_RE)?.[1].trim() ?? null;
+}
+
+export function stripProject(text: string): string {
+  return text.replace(PROJECT_ALL_RE, "").trim();
+}
+
+export function addDays(date: string, days: number): string {
+  const [y, m, d] = date.split("-").map(Number);
+  return formatStamp(new Date(y, m - 1, d + days)).slice(0, 10);
 }
 
 /** 勾选时补时间戳，取消勾选时去时间戳；时间戳始终留在行尾。 */
@@ -143,11 +190,17 @@ export type OpenTask = {
   index: number;
   created: string | null;
   due: string | null;
+  doing: boolean;
+  project: string | null;
 };
+
+const OPEN_LINE_RE = /^- \[( |\/)\] (.*)$/;
+const OPEN_START_RE = /^- \[[ /]\] /;
 
 export function openTaskText(line: string): string {
   return line
-    .replace(/^- \[ \] /, "")
+    .replace(OPEN_START_RE, "")
+    .replace(PROJECT_ALL_RE, "")
     .replace(DUE_ALL_RE, "")
     .replace(CREATED_ALL_RE, "")
     .trim();
@@ -156,16 +209,18 @@ export function openTaskText(line: string): string {
 export function openTasks(content: string): OpenTask[] {
   const tasks: OpenTask[] = [];
   content.split("\n").forEach((line, index) => {
-    const match = line.match(/^- \[ \] (.*)$/);
+    const match = line.match(OPEN_LINE_RE);
     if (!match) return;
-    const created = match[1].match(CREATED_RE)?.[1] ?? null;
-    const due = match[1].match(DUE_RE)?.[1] ?? null;
+    const created = match[2].match(CREATED_RE)?.[1] ?? null;
+    const due = match[2].match(DUE_RE)?.[1] ?? null;
     tasks.push({
       line,
       text: openTaskText(line),
       index,
       created,
       due,
+      doing: match[1] === "/",
+      project: taskProject(line),
     });
   });
   return tasks;
@@ -174,22 +229,41 @@ export function openTasks(content: string): OpenTask[] {
 export function completeTask(content: string, line: string, index: number, stamp: string): string {
   const lines = content.split("\n");
   const at = lines[index] === line ? index : lines.indexOf(line);
-  if (at < 0 || !/^- \[ \] /.test(lines[at])) return content;
-  lines[at] = reconcileLine(lines[at].replace(/^- \[ \] /, "- [x] "), stamp);
+  if (at < 0 || !OPEN_START_RE.test(lines[at])) return content;
+  lines[at] = reconcileLine(lines[at].replace(OPEN_START_RE, "- [x] "), stamp);
   return lines.join("\n");
 }
 
-/** 修改未完成任务的正文，保留 ➕ 添加日期和 📅 截止日期；可顺手改截止日期。 */
+/** 未开始 ↔ 进行中；只改开头标记，保留 ➕ 添加日期和 📅 截止日期。 */
+export function setTaskDoing(
+  content: string,
+  line: string,
+  index: number,
+  doing: boolean,
+): string {
+  const lines = content.split("\n");
+  const at = lines[index] === line ? index : lines.indexOf(line);
+  if (at < 0 || !OPEN_START_RE.test(lines[at])) return content;
+  lines[at] = lines[at].replace(OPEN_START_RE, doing ? "- [/] " : "- [ ] ");
+  return lines.join("\n");
+}
+
+/** 修改未完成任务的正文，保留状态、项目、➕ 添加日期和 📅 截止日期；可顺手改这些标记。 */
 export function editTaskText(content: string, line: string, index: number, text: string): string {
   const typedDue = dueDate(text);
-  const clean = stripDue(text);
+  const typedProject = taskProject(text);
+  const clean = stripProject(stripDue(text));
   if (!clean) return content;
   const lines = content.split("\n");
   const at = lines[index] === line ? index : lines.indexOf(line);
-  if (at < 0 || !/^- \[ \] /.test(lines[at])) return content;
+  const mark = at >= 0 ? lines[at].match(OPEN_LINE_RE)?.[1] : undefined;
+  if (mark === undefined) return content;
   const created = lines[at].match(CREATED_RE)?.[1];
   const due = typedDue ?? lines[at].match(DUE_RE)?.[1];
-  lines[at] = `- [ ] ${clean}${due ? ` 📅 ${due}` : ""}${created ? ` ➕ ${created}` : ""}`;
+  const project = typedProject ?? taskProject(lines[at]);
+  lines[at] = `- [${mark}] ${clean}${project ? ` 📁 ${project}` : ""}${due ? ` 📅 ${due}` : ""}${
+    created ? ` ➕ ${created}` : ""
+  }`;
   return lines.join("\n");
 }
 
@@ -197,7 +271,7 @@ export function editTaskText(content: string, line: string, index: number, text:
 export function deleteTask(content: string, line: string, index: number): string {
   const lines = content.split("\n");
   const at = lines[index] === line ? index : lines.indexOf(line);
-  if (at < 0 || !/^- \[ \] /.test(lines[at])) return content;
+  if (at < 0 || !OPEN_START_RE.test(lines[at])) return content;
   lines.splice(at, 1);
   return lines.join("\n");
 }
@@ -213,10 +287,10 @@ export function restoreTask(content: string, line: string, index: number): strin
   return lines.join("\n");
 }
 
-/** 归档完成行 → 未完成行；去掉 ✅，保留 ➕ 和 📅。 */
-export function reopenLine(line: string): string {
+/** 归档完成行 → 未完成行；去掉 ✅，保留 ➕ 和 📅。doing 为真时恢复为进行中。 */
+export function reopenLine(line: string, doing = false): string {
   return line
-    .replace(/^- \[[xX]\] /, "- [ ] ")
+    .replace(/^- \[[xX]\] /, doing ? "- [/] " : "- [ ] ")
     .replace(STAMP_ALL_RE, "")
     .replace(/\s+$/, "");
 }
@@ -225,6 +299,7 @@ export function entryText(line: string): string {
   return line
     .replace(/^- \[[xX]\] /, "")
     .replace(STAMP_ANY_RE, "")
+    .replace(PROJECT_ALL_RE, "")
     .replace(DUE_ALL_RE, "")
     .replace(CREATED_ALL_RE, "")
     .trim();
@@ -241,4 +316,60 @@ export function recentCompleted(todo: string, archive: string, since: string): E
       seen.add(entry.line);
       return true;
     });
+}
+
+/** 各项目（无 📁 标记归入空字符串键的收件箱）的总数、未开始、进行中、已完成与完成率。 */
+export function projectStats(todo: string, archive: string): ProjectStats[] {
+  const map = new Map<string, ProjectStats>();
+  const get = (key: string): ProjectStats => {
+    let stats = map.get(key);
+    if (!stats) {
+      stats = { key, total: 0, todo: 0, doing: 0, done: 0, percent: 0 };
+      map.set(key, stats);
+    }
+    return stats;
+  };
+
+  for (const task of openTasks(todo)) {
+    const stats = get(task.project ?? "");
+    if (task.doing) stats.doing += 1;
+    else stats.todo += 1;
+  }
+
+  const seen = new Set<string>();
+  for (const entry of [...completedEntries(todo), ...completedEntries(archive)]) {
+    if (seen.has(entry.line)) continue;
+    seen.add(entry.line);
+    get(taskProject(entry.line) ?? "").done += 1;
+  }
+
+  for (const stats of map.values()) {
+    stats.total = stats.todo + stats.doing + stats.done;
+    stats.percent = stats.total === 0 ? 0 : Math.round((stats.done / stats.total) * 100);
+  }
+  return [...map.values()];
+}
+
+/** 未完成且截止日期不晚于 horizon（含逾期）的任务，按截止日期升序。 */
+export function upcomingTasks(todo: string, horizon: string): OpenTask[] {
+  return openTasks(todo)
+    .filter((task) => task.due !== null && task.due <= horizon)
+    .sort((a, b) => (a.due ?? "").localeCompare(b.due ?? "") || a.index - b.index);
+}
+
+export function renameProjectContent(content: string, from: string, to: string): string {
+  return content
+    .split("\n")
+    .map((line) => {
+      if (taskProject(line) !== from) return line;
+      return line.replace(PROJECT_ALL_RE, (match) => `${match.startsWith(" ") ? " " : ""}📁 ${to}`);
+    })
+    .join("\n");
+}
+
+export function stripProjectFromContent(content: string, name: string): string {
+  return content
+    .split("\n")
+    .map((line) => (taskProject(line) === name ? line.replace(PROJECT_ALL_RE, "") : line))
+    .join("\n");
 }

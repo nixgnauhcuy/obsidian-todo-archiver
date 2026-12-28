@@ -1,6 +1,7 @@
 import { MarkdownView, Notice, Plugin, TFile } from "obsidian";
 import {
   ARCHIVE_PATH,
+  INBOX_LABEL,
   TODO_PATH,
   appendLine,
   appendTask,
@@ -12,20 +13,39 @@ import {
   formatStamp,
   insertArchive,
   openTaskText,
+  openTasks,
   prepareTodo,
   removeExactLines,
+  renameProjectContent,
   reopenLine,
   restoreTask,
+  setTaskDoing,
   stripDue,
+  stripProject,
+  stripProjectFromContent,
+  taskProject,
 } from "./core";
+import type { ProjectMeta } from "./core";
 import { TodoFileView, VIEW_TYPE } from "./view";
 import type { TodoHost } from "./view";
 
 export default class TodoArchiverPlugin extends Plugin implements TodoHost {
   private sweeping = false;
   private lastActivePath: string | null = null;
+  private projects: ProjectMeta[] = [];
+  private inboxName = INBOX_LABEL;
+  private lastRemindKey = "";
 
   async onload(): Promise<void> {
+    const saved = (await this.loadData()) as
+      | { projects?: ProjectMeta[]; inboxName?: string }
+      | null;
+    this.projects = Array.isArray(saved?.projects)
+      ? saved.projects.filter((item) => item && typeof item.name === "string" && item.name.trim() !== "")
+      : [];
+    const inbox = typeof saved?.inboxName === "string" ? saved.inboxName.trim() : "";
+    this.inboxName = inbox && !/[\r\n]/.test(inbox) && !/[📁📅➕✅]/.test(inbox) ? inbox : INBOX_LABEL;
+
     this.registerView(VIEW_TYPE, (leaf) => new TodoFileView(leaf, this));
     this.registerExtensions(["todo"], VIEW_TYPE);
 
@@ -62,23 +82,27 @@ export default class TodoArchiverPlugin extends Plugin implements TodoHost {
       this.app.workspace.getLeavesOfType("todo-archiver-panel").forEach((leaf) => leaf.detach());
       void this.convertOpenMarkdownViews();
       void this.sweep(TODO_PATH);
+      void this.remindDue();
     });
   }
 
-  async capture(file: TFile, text: string, due?: string): Promise<boolean> {
+  async capture(file: TFile, text: string, due?: string, project?: string): Promise<boolean> {
     try {
-      const clean = stripDue(text);
+      const typedProject = taskProject(text);
+      const clean = stripProject(stripDue(text));
       if (!clean) {
         new Notice("待办内容不能为空");
         return false;
       }
       const finalDue = due || dueDate(text);
+      const finalProject = project || typedProject || undefined;
       await this.app.vault.process(file, (data) =>
         appendTask(
           data,
           clean,
           formatStamp(new Date()).slice(0, 10),
           finalDue ?? undefined,
+          finalProject,
         ),
       );
       return true;
@@ -86,6 +110,109 @@ export default class TodoArchiverPlugin extends Plugin implements TodoHost {
       new Notice(`捕获失败：${error instanceof Error ? error.message : String(error)}`);
       return false;
     }
+  }
+
+  getProjects(): ProjectMeta[] {
+    return this.projects.map((item) => ({ ...item }));
+  }
+
+  getInboxName(): string {
+    return this.inboxName;
+  }
+
+  async renameInbox(name: string): Promise<boolean> {
+    try {
+      this.inboxName = name;
+      await this.persist();
+      return true;
+    } catch (error) {
+      new Notice(`重命名失败：${error instanceof Error ? error.message : String(error)}`);
+      return false;
+    }
+  }
+
+  private persist(): Promise<void> {
+    return this.saveData({ projects: this.projects, inboxName: this.inboxName });
+  }
+
+  async saveProject(meta: ProjectMeta, previousName?: string): Promise<boolean> {
+    try {
+      const index = this.projects.findIndex(
+        (item) => item.name === (previousName ?? meta.name),
+      );
+      if (previousName && previousName !== meta.name) {
+        await this.rewriteProject(TODO_PATH, previousName, meta.name);
+        await this.rewriteProject(ARCHIVE_PATH, previousName, meta.name);
+      }
+      if (index >= 0) this.projects[index] = meta;
+      else this.projects.push(meta);
+      await this.persist();
+      return true;
+    } catch (error) {
+      new Notice(`保存项目失败：${error instanceof Error ? error.message : String(error)}`);
+      return false;
+    }
+  }
+
+  async deleteProject(name: string): Promise<boolean> {
+    try {
+      await this.stripProjectInFile(TODO_PATH, name);
+      await this.stripProjectInFile(ARCHIVE_PATH, name);
+      this.projects = this.projects.filter((item) => item.name !== name);
+      await this.persist();
+      return true;
+    } catch (error) {
+      new Notice(`删除项目失败：${error instanceof Error ? error.message : String(error)}`);
+      return false;
+    }
+  }
+
+  async remindDue(): Promise<void> {
+    try {
+      const todo = this.app.vault.getAbstractFileByPath(TODO_PATH);
+      if (!(todo instanceof TFile)) return;
+      const content = await this.app.vault.read(todo);
+      const today = formatStamp(new Date()).slice(0, 10);
+      const open = openTasks(content);
+      const overdue = open.filter((task) => task.due !== null && task.due < today).length;
+      const dueToday = open.filter((task) => task.due === today).length;
+      if (overdue === 0 && dueToday === 0) return;
+      const key = `${today}:${overdue}:${dueToday}`;
+      if (this.lastRemindKey === key) return;
+      this.lastRemindKey = key;
+
+      const parts: string[] = [];
+      if (overdue > 0) parts.push(`${overdue} 条已逾期`);
+      if (dueToday > 0) parts.push(`${dueToday} 条今天到期`);
+      const frag = document.createDocumentFragment();
+      frag.appendChild(document.createTextNode(`待办提醒：${parts.join("，")}`));
+      const openBtn = document.createElement("button");
+      openBtn.type = "button";
+      openBtn.textContent = "打开待办";
+      openBtn.className = "mod-cta";
+      openBtn.style.marginLeft = "10px";
+      let notice: Notice | null = null;
+      openBtn.addEventListener("click", () => {
+        notice?.hide();
+        void this.openTodo();
+      });
+      frag.appendChild(openBtn);
+      notice = new Notice(frag, 8000);
+    } catch {
+      // 提醒失败不影响插件其余功能
+    }
+  }
+
+  private async rewriteProject(path: string, from: string, to: string): Promise<void> {
+    const file = this.app.vault.getAbstractFileByPath(path);
+    if (!(file instanceof TFile)) return;
+    await this.app.vault.process(file, (data) => renameProjectContent(data, from, to));
+  }
+
+  private async stripProjectInFile(path: string, name: string): Promise<void> {
+    const file = this.app.vault.getAbstractFileByPath(path);
+    if (!(file instanceof TFile)) return;
+    await this.app.vault.process(file, (data) => stripProjectFromContent(data, name));
   }
 
   async complete(file: TFile, line: string, index: number): Promise<void> {
@@ -96,6 +223,14 @@ export default class TodoArchiverPlugin extends Plugin implements TodoHost {
       await this.sweep(file.path);
     } catch (error) {
       new Notice(`完成失败：${error instanceof Error ? error.message : String(error)}`);
+    }
+  }
+
+  async setStatus(file: TFile, line: string, index: number, doing: boolean): Promise<void> {
+    try {
+      await this.app.vault.process(file, (data) => setTaskDoing(data, line, index, doing));
+    } catch (error) {
+      new Notice(`更新状态失败：${error instanceof Error ? error.message : String(error)}`);
     }
   }
 
@@ -125,7 +260,7 @@ export default class TodoArchiverPlugin extends Plugin implements TodoHost {
     }
   }
 
-  async restore(line: string): Promise<void> {
+  async restore(line: string, doing = false): Promise<void> {
     try {
       const archive = this.archiveFile();
       let source: TFile | null = null;
@@ -144,7 +279,7 @@ export default class TodoArchiverPlugin extends Plugin implements TodoHost {
         source = todo;
       }
 
-      await this.app.vault.process(todo, (data) => appendLine(data, reopenLine(line)));
+      await this.app.vault.process(todo, (data) => appendLine(data, reopenLine(line, doing)));
       let removed = await this.removeLineFrom(source, line);
       if (!removed && source !== archive && archive) {
         removed = await this.removeLineFrom(archive, line);

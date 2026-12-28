@@ -1,6 +1,7 @@
 const assert = require("node:assert/strict");
 const {
   TODO_PATH,
+  addDays,
   appendLine,
   appendTask,
   completeTask,
@@ -14,12 +15,19 @@ const {
   openTaskText,
   openTasks,
   prepareTodo,
+  projectStats,
   reconcileLine,
   recentCompleted,
   removeExactLines,
+  renameProjectContent,
   reopenLine,
   restoreTask,
+  setTaskDoing,
   stripDue,
+  stripProject,
+  stripProjectFromContent,
+  taskProject,
+  upcomingTasks,
 } = require("./core.cjs");
 
 assert.equal(TODO_PATH, "TODO.todo");
@@ -199,5 +207,114 @@ assert.equal(
   entryText("- [x] A 📅 2026-12-15 ➕ 2026-12-01 ✅ 2026-12-09 14:30"),
   "A",
 );
+
+// 进行中状态 - [/]
+assert.deepEqual(
+  openTasks("- [ ] A\n- [/] B 📅 2026-12-15 ➕ 2026-12-09\n- [x] C\n").map((task) => [
+    task.text,
+    task.doing,
+    task.due,
+    task.created,
+  ]),
+  [
+    ["A", false, null, null],
+    ["B", true, "2026-12-15", "2026-12-09"],
+  ],
+);
+assert.equal(openTaskText("- [/] A ➕ 2026-12-01"), "A");
+assert.equal(
+  setTaskDoing("- [ ] A ➕ 2026-12-01\n", "- [ ] A ➕ 2026-12-01", 0, true),
+  "- [/] A ➕ 2026-12-01\n",
+);
+assert.equal(
+  setTaskDoing("- [/] A 📅 2026-12-15\n", "- [/] A 📅 2026-12-15", 0, false),
+  "- [ ] A 📅 2026-12-15\n",
+);
+assert.equal(setTaskDoing("- [x] A\n", "- [x] A", 0, true), "- [x] A\n");
+assert.equal(setTaskDoing("- [ ] A\n", "- [ ] X", 0, true), "- [ ] A\n");
+assert.equal(
+  completeTask("- [/] A 📅 2026-12-15\n", "- [/] A 📅 2026-12-15", 0, S),
+  `- [x] A 📅 2026-12-15 ✅ ${S}\n`,
+);
+assert.equal(
+  editTaskText("- [/] A ➕ 2026-12-01\n", "- [/] A ➕ 2026-12-01", 0, "A2"),
+  "- [/] A2 ➕ 2026-12-01\n",
+);
+assert.equal(deleteTask("- [/] A\n- [ ] B\n", "- [/] A", 0), "- [ ] B\n");
+assert.equal(reopenLine(`- [x] A ➕ 2026-12-01 ✅ ${S}`, true), "- [/] A ➕ 2026-12-01");
+assert.equal(reopenLine(`- [x] A ✅ ${S}`, false), "- [ ] A");
+assert.equal(reconcileLine("- [/] A", S), "- [/] A");
+assert.equal(prepareTodo("- [/] A\n- [x] B\n", S), `- [/] A\n- [x] B ✅ ${S}\n`);
+
+// 项目标记 📁
+assert.equal(
+  appendTask("", "新任务", "2026-12-09", "2026-12-15", "智能小车"),
+  "- [ ] 新任务 📁 智能小车 📅 2026-12-15 ➕ 2026-12-09\n",
+);
+assert.equal(taskProject("- [ ] A 📁 智能小车 📅 2026-12-15 ➕ 2026-12-09"), "智能小车");
+assert.equal(taskProject("- [ ] A"), null);
+assert.equal(taskProject("- [x] A 📁 Web Dashboard 重构 ✅ 2026-12-09 14:30"), "Web Dashboard 重构");
+assert.equal(stripProject("A 📁 智能小车 📅 2026-12-15"), "A 📅 2026-12-15");
+assert.equal(openTaskText("- [ ] A 📁 智能小车 📅 2026-12-15 ➕ 2026-12-01"), "A");
+assert.equal(entryText("- [x] A 📁 智能小车 ➕ 2026-12-01 ✅ 2026-12-09 14:30"), "A");
+assert.equal(reopenLine(`- [x] A 📁 智能小车 ✅ ${S}`), "- [ ] A 📁 智能小车");
+assert.deepEqual(
+  openTasks("- [ ] A 📁 智能小车\n- [/] B\n").map((task) => [task.text, task.project, task.doing]),
+  [
+    ["A", "智能小车", false],
+    ["B", null, true],
+  ],
+);
+
+// 编辑保留项目，也可顺手改项目
+const projLine = "- [ ] A 📁 旧项目 📅 2026-12-15 ➕ 2026-12-01";
+assert.equal(
+  editTaskText(`${projLine}\n`, projLine, 0, "A2"),
+  "- [ ] A2 📁 旧项目 📅 2026-12-15 ➕ 2026-12-01\n",
+);
+assert.equal(
+  editTaskText(`${projLine}\n`, projLine, 0, "A2 📁 新项目"),
+  "- [ ] A2 📁 新项目 📅 2026-12-15 ➕ 2026-12-01\n",
+);
+assert.equal(completeTask("- [/] A 📁 P\n", "- [/] A 📁 P", 0, S), `- [x] A 📁 P ✅ ${S}\n`);
+assert.equal(setTaskDoing("- [ ] A 📁 P\n", "- [ ] A 📁 P", 0, true), "- [/] A 📁 P\n");
+
+// 重命名 / 删除项目标记
+const renameSrc = `- [ ] A 📁 旧 📅 2026-12-15\n- [x] B 📁 别的 ✅ ${S}\n`;
+assert.equal(
+  renameProjectContent(renameSrc, "旧", "新 项目"),
+  `- [ ] A 📁 新 项目 📅 2026-12-15\n- [x] B 📁 别的 ✅ ${S}\n`,
+);
+assert.equal(renameProjectContent("- [ ] A 📁 旧 ➕ 2026-12-01", "旧", "新"), "- [ ] A 📁 新 ➕ 2026-12-01");
+assert.equal(renameProjectContent("- [ ] A", "旧", "新"), "- [ ] A");
+assert.equal(
+  stripProjectFromContent("- [ ] A 📁 旧 📅 2026-12-15\n- [ ] B 📁 旧\n- [ ] C\n", "旧"),
+  "- [ ] A 📅 2026-12-15\n- [ ] B\n- [ ] C\n",
+);
+
+// 项目统计（归档保留项目标记）
+const statTodo =
+  "- [ ] A 📁 P1\n- [/] B 📁 P1\n- [x] C 📁 P1 ✅ 2026-12-09 14:30\n- [ ] D\n";
+const statArchive =
+  "## 2026-12\n- [x] E 📁 P1 ✅ 2026-12-08 10:00\n- [x] F ✅ 2026-12-08 09:00\n";
+assert.deepEqual(projectStats(statTodo, statArchive), [
+  { key: "P1", total: 4, todo: 1, doing: 1, done: 2, percent: 50 },
+  { key: "", total: 2, todo: 1, doing: 0, done: 1, percent: 50 },
+]);
+
+// 未来 7 天到期（含逾期，不含无截止与已完成）
+const upTodo =
+  "- [ ] Old 📅 2026-12-01\n- [ ] Soon 📅 2026-12-30\n- [/] Today 📅 2026-12-28\n- [ ] Far 📅 2026-12-29\n- [ ] NoDue\n- [x] Done 📅 2026-12-29 ✅ 2026-12-28 10:00\n";
+assert.deepEqual(
+  upcomingTasks(upTodo, addDays("2026-12-28", 7)).map((task) => [task.text, task.due]),
+  [
+    ["Old", "2026-12-01"],
+    ["Today", "2026-12-28"],
+    ["Far", "2026-12-29"],
+    ["Soon", "2026-12-30"],
+  ],
+);
+assert.equal(addDays("2026-12-28", 7), "2027-01-04");
+assert.equal(addDays("2026-12-28", -6), "2026-12-22");
 
 console.log("core tests passed");

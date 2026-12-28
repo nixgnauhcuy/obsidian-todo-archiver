@@ -1,6 +1,6 @@
 {
   "name": "obsidian-todo-archiver",
-  "version": "0.4.0",
+  "version": "0.6.0",
   "description": "Capture todos in TODO.todo, track due dates, and archive completed tasks automatically.",
   "private": true,
   "type": "module",

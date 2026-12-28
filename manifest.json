@@ -1,9 +1,9 @@
 {
   "id": "todo-archiver",
   "name": "Todo Archiver",
-  "version": "0.4.0",
+  "version": "0.6.0",
   "minAppVersion": "1.5.0",
-  "description": "TODO.todo 主区域定制界面，记录添加日期与截止日期，捕获与勾选，自动归档。",
+  "description": "TODO.todo 主区域定制界面：项目仪表盘（进度、未来 7 天到期）与三列看板（未开始 / 进行中 / 已完成），支持项目分组、拖拽切换状态与自动归档。",
   "author": "nixgnauhcuy",
   "authorUrl": "https://github.com/nixgnauhcuy",
   "isDesktopOnly": true
