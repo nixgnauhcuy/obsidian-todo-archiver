@@ -1,3 +1,334 @@
+.todo-archiver-shell {
+  display: flex;
+  height: 100%;
+  min-height: 0;
+  --ta-card-border: color-mix(in srgb, var(--background-modifier-border) 42%, var(--text-faint) 58%);
+  --ta-row-border: color-mix(in srgb, var(--background-modifier-border) 52%, var(--text-faint) 48%);
+  --ta-card-shadow: 0 1px 3px color-mix(in srgb, var(--background-modifier-box-shadow) 65%, transparent),
+    0 12px 24px -18px color-mix(in srgb, var(--background-modifier-box-shadow) 85%, transparent);
+}
+
+.todo-archiver-sidebar {
+  display: flex;
+  flex: none;
+  flex-direction: column;
+  gap: 8px;
+  width: 224px;
+  padding: 18px 12px 14px;
+  border-right: 1px solid var(--background-modifier-border);
+  background: var(--background-secondary);
+  background: linear-gradient(
+    180deg,
+    color-mix(in srgb, var(--background-secondary) 94%, var(--interactive-accent) 6%),
+    var(--background-secondary) 220px
+  );
+  overflow-y: auto;
+  box-sizing: border-box;
+}
+
+.todo-archiver-brand {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 2px 6px 10px;
+}
+
+.todo-archiver-brand-icon {
+  display: flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  width: 34px;
+  height: 34px;
+  border-radius: 10px;
+  background: linear-gradient(
+    145deg,
+    color-mix(in srgb, var(--interactive-accent) 88%, white 12%),
+    var(--interactive-accent)
+  );
+  color: var(--text-on-accent);
+  box-shadow: 0 6px 14px -8px color-mix(in srgb, var(--interactive-accent) 70%, transparent);
+}
+
+.todo-archiver-brand-icon svg {
+  width: 18px;
+  height: 18px;
+}
+
+.todo-archiver-brand-text {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  min-width: 0;
+}
+
+.todo-archiver-brand-name {
+  font-size: var(--font-ui-medium);
+  font-weight: 700;
+  line-height: 1.2;
+  color: var(--text-normal);
+}
+
+.todo-archiver-brand-sub {
+  font-size: 9px;
+  letter-spacing: 0.14em;
+  color: var(--text-faint);
+  white-space: nowrap;
+}
+
+.todo-archiver-sidebar-new,
+.todo-archiver-board-toggle {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  height: 36px;
+  padding: 0 10px;
+  border-radius: 10px;
+  border: 1px solid var(--background-modifier-border);
+  background-color: var(--background-primary);
+  box-shadow: none;
+  color: var(--text-normal);
+  font-size: var(--font-ui-small);
+  text-align: left;
+  cursor: pointer;
+  transition: background-color 150ms ease, border-color 150ms ease, color 150ms ease,
+    box-shadow 150ms ease;
+}
+
+.todo-archiver-sidebar-new-icon {
+  display: flex;
+  color: var(--interactive-accent);
+}
+
+.todo-archiver-sidebar-new-icon svg {
+  width: 15px;
+  height: 15px;
+}
+
+.todo-archiver-sidebar-new:hover {
+  background-color: var(--background-modifier-hover);
+  border-color: color-mix(in srgb, var(--interactive-accent) 45%, var(--background-modifier-border));
+}
+
+.todo-archiver-board-toggle {
+  border-color: transparent;
+  background-color: transparent;
+  color: var(--text-muted);
+}
+
+.todo-archiver-board-toggle:hover {
+  background-color: var(--background-modifier-hover);
+  color: var(--text-normal);
+}
+
+.todo-archiver-board-toggle.is-active {
+  background-color: var(--interactive-accent);
+  border-color: transparent;
+  color: var(--text-on-accent);
+  font-weight: 600;
+  box-shadow: 0 8px 18px -12px color-mix(in srgb, var(--interactive-accent) 85%, transparent);
+}
+
+.todo-archiver-toggle-icon {
+  display: flex;
+}
+
+.todo-archiver-toggle-icon svg {
+  width: 15px;
+  height: 15px;
+}
+
+.todo-archiver-toggle-label {
+  flex: 1;
+  min-width: 0;
+}
+
+.todo-archiver-switch {
+  position: relative;
+  flex: none;
+  width: 30px;
+  height: 17px;
+  border-radius: 999px;
+  background: var(--background-modifier-border);
+  transition: background-color 150ms ease;
+}
+
+.todo-archiver-switch-knob {
+  position: absolute;
+  top: 2px;
+  left: 2px;
+  width: 13px;
+  height: 13px;
+  border-radius: 50%;
+  background: var(--background-primary);
+  box-shadow: 0 1px 2px var(--background-modifier-box-shadow);
+  transition: transform 160ms ease;
+}
+
+.todo-archiver-board-toggle.is-active .todo-archiver-switch {
+  background: color-mix(in srgb, var(--text-on-accent) 35%, transparent);
+}
+
+.todo-archiver-board-toggle.is-active .todo-archiver-switch-knob {
+  transform: translateX(13px);
+  background: var(--text-on-accent);
+}
+
+.todo-archiver-search-wrap {
+  position: relative;
+  display: flex;
+  align-items: center;
+  width: 100%;
+}
+
+.todo-archiver-search-icon {
+  position: absolute;
+  left: 10px;
+  display: flex;
+  color: var(--text-faint);
+  pointer-events: none;
+}
+
+.todo-archiver-search-icon svg {
+  width: 14px;
+  height: 14px;
+}
+
+.todo-archiver-search {
+  width: 100%;
+  height: 34px;
+  padding: 0 10px 0 30px;
+  border-radius: 10px;
+  border: 1px solid var(--background-modifier-border);
+  background-color: var(--background-primary);
+  color: var(--text-normal);
+  font-size: var(--font-ui-small);
+  box-sizing: border-box;
+  transition: border-color 150ms ease, box-shadow 150ms ease;
+}
+
+.todo-archiver-search:focus {
+  border-color: var(--interactive-accent);
+  box-shadow: 0 0 0 2px var(--background-modifier-border-focus);
+}
+
+.todo-archiver-side-label {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 8px 8px 2px;
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  color: var(--text-faint);
+}
+
+.todo-archiver-side-label-count {
+  font-variant-numeric: tabular-nums;
+  font-weight: 500;
+}
+
+.todo-archiver-project-list {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 2px;
+  min-height: 0;
+  overflow-y: auto;
+  padding: 2px 0;
+}
+
+.todo-archiver-side-item {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  width: 100%;
+  padding: 8px 10px;
+  border: 1px solid transparent;
+  border-radius: 9px;
+  background: transparent;
+  box-shadow: none;
+  color: var(--text-muted);
+  font-size: var(--font-ui-small);
+  text-align: left;
+  cursor: pointer;
+  transition: background-color 150ms ease, border-color 150ms ease, color 150ms ease;
+}
+
+.todo-archiver-side-item:hover {
+  background: var(--background-modifier-hover);
+  color: var(--text-normal);
+}
+
+.todo-archiver-side-item.is-active {
+  background: color-mix(in srgb, var(--todo-color, var(--interactive-accent)) 14%, transparent);
+  border-color: color-mix(in srgb, var(--todo-color, var(--interactive-accent)) 28%, transparent);
+  color: var(--text-normal);
+  font-weight: 600;
+}
+
+.todo-archiver-side-name {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.todo-archiver-side-count {
+  flex: none;
+  min-width: 22px;
+  padding: 1px 7px;
+  border-radius: 999px;
+  background: var(--background-modifier-hover);
+  color: var(--text-faint);
+  font-size: 11px;
+  font-variant-numeric: tabular-nums;
+  text-align: center;
+}
+
+.todo-archiver-side-empty {
+  padding: 10px 8px;
+  font-size: var(--font-ui-smaller);
+  font-style: italic;
+  color: var(--text-faint);
+}
+
+.todo-archiver-dot {
+  flex: none;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--todo-color, var(--interactive-accent));
+}
+
+.todo-archiver-sidebar-footer {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding-top: 8px;
+  border-top: 1px solid var(--background-modifier-border);
+}
+
+.todo-archiver-sidebar-footer .todo-archiver-link {
+  justify-content: center;
+  width: 100%;
+  margin-left: 0;
+}
+
+.todo-archiver-content {
+  position: relative;
+  flex: 1;
+  min-width: 0;
+  overflow-y: auto;
+  background: radial-gradient(
+    70% 380px at 88% 0%,
+    color-mix(in srgb, var(--interactive-accent) 6%, transparent),
+    transparent 70%
+  );
+}
+
 .todo-archiver-page {
   position: relative;
   isolation: isolate;
@@ -5,11 +336,11 @@
   flex-direction: column;
   gap: 24px;
   width: 100%;
-  max-width: 1040px;
+  max-width: 1480px;
   min-height: 100%;
   margin: 0 auto;
-  padding: 40px 28px 56px;
-  overflow-y: auto;
+  padding: 36px 28px 64px;
+  overflow: visible;
   box-sizing: border-box;
 }
 
@@ -31,7 +362,7 @@
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 12px;
+  gap: 16px;
   flex-wrap: wrap;
 }
 
@@ -40,6 +371,46 @@
   flex-direction: column;
   gap: 6px;
   min-width: 0;
+}
+
+.todo-archiver-heading-meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+.todo-archiver-summary {
+  font-size: var(--font-ui-smaller);
+  color: var(--text-faint);
+  font-variant-numeric: tabular-nums;
+}
+
+.todo-archiver-header-right {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex: none;
+}
+
+.todo-archiver-header-new {
+  height: 36px;
+  padding: 0 18px;
+  font-size: var(--font-ui-small);
+  font-weight: 600;
+  border-radius: 10px;
+  box-shadow: 0 8px 20px -12px color-mix(in srgb, var(--interactive-accent) 85%, transparent);
+  transition: box-shadow 150ms ease, transform 150ms ease;
+}
+
+.todo-archiver-header-new:hover {
+  box-shadow: 0 10px 24px -12px color-mix(in srgb, var(--interactive-accent) 95%, transparent);
+  transform: translateY(-1px);
+}
+
+.todo-archiver-date {
+  padding: 4px 12px;
+  background: color-mix(in srgb, var(--background-secondary) 78%, transparent);
 }
 
 .todo-archiver-progress {
@@ -103,9 +474,9 @@
 .todo-archiver-title {
   display: flex;
   align-items: center;
-  font-size: calc(var(--font-ui-large) * 1.5);
+  font-size: calc(var(--font-ui-large) * 1.62);
   font-weight: 700;
-  letter-spacing: -0.02em;
+  letter-spacing: -0.025em;
   line-height: 1.15;
   color: var(--text-normal);
 }
@@ -113,10 +484,14 @@
 .todo-archiver-title::before {
   content: "";
   width: 4px;
-  height: 0.85em;
-  margin-right: 10px;
+  height: 0.8em;
+  margin-right: 11px;
   border-radius: 2px;
-  background: var(--interactive-accent);
+  background: linear-gradient(
+    180deg,
+    color-mix(in srgb, var(--interactive-accent) 80%, white 20%),
+    var(--interactive-accent)
+  );
 }
 
 .todo-archiver-date {
@@ -147,16 +522,16 @@
 .todo-archiver-capture {
   display: flex;
   align-items: center;
-  gap: 8px;
-  padding: 5px;
-  border-radius: var(--radius-m);
+  gap: 6px;
+  padding: 7px;
+  border-radius: 14px;
   background: var(--background-secondary);
   background: linear-gradient(
     180deg,
-    color-mix(in srgb, var(--background-secondary) 92%, var(--interactive-accent) 8%),
-    var(--background-secondary) 96px
+    color-mix(in srgb, var(--background-secondary) 86%, var(--interactive-accent) 14%),
+    var(--background-secondary) 110px
   );
-  border: 1px solid var(--background-modifier-border);
+  border: 1px solid var(--ta-card-border);
   transition: border-color 150ms ease, box-shadow 150ms ease;
 }
 
@@ -172,13 +547,38 @@
 .todo-archiver-capture-icon {
   display: flex;
   flex: none;
-  margin-left: 8px;
-  color: var(--text-faint);
+  align-items: center;
+  justify-content: center;
+  width: 30px;
+  height: 30px;
+  margin-left: 4px;
+  border-radius: 50%;
+  background: color-mix(in srgb, var(--interactive-accent) 12%, transparent);
+  color: var(--interactive-accent);
 }
 
 .todo-archiver-capture-icon svg {
   width: 16px;
   height: 16px;
+}
+
+.todo-archiver-capture select.todo-archiver-capture-project {
+  flex: none;
+  width: auto;
+  max-width: 150px;
+  height: 34px;
+  margin-right: 2px;
+  padding: 0 8px;
+  border: 1px solid var(--background-modifier-border);
+  border-radius: 9px;
+  background-color: var(--background-primary);
+  color: var(--text-muted);
+  font-size: var(--font-ui-small);
+  box-shadow: none;
+}
+
+.todo-archiver-capture select.todo-archiver-capture-project:disabled {
+  opacity: 0.7;
 }
 
 .todo-archiver-capture input {
@@ -205,20 +605,23 @@
 
 .todo-archiver-capture input[type="date"] {
   flex: none;
-  width: 150px;
-  padding: 0 6px;
-  border-left: 1px solid var(--background-modifier-border);
-  border-radius: 0;
+  width: 146px;
+  height: 34px;
+  padding: 0 8px;
+  border: 1px solid var(--background-modifier-border);
+  border-radius: 9px;
+  background-color: var(--background-primary);
   color: var(--text-muted);
   font-size: var(--font-ui-small);
 }
 
 .todo-archiver-capture button {
   flex: none;
-  height: 40px;
-  padding: 0 18px;
+  height: 36px;
+  margin-left: 2px;
+  padding: 0 20px;
   font-weight: 600;
-  border-radius: var(--radius-s);
+  border-radius: 10px;
 }
 
 .todo-archiver-capture button.mod-cta {
@@ -230,68 +633,634 @@
   box-shadow: 0 5px 18px color-mix(in srgb, var(--interactive-accent) 30%, transparent);
 }
 
-.todo-archiver-columns {
+.todo-archiver-scope {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: -8px;
+  font-size: var(--font-ui-smaller);
+  color: var(--text-faint);
+}
+
+.todo-archiver-scope-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 3px 4px 3px 10px;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--todo-color, var(--interactive-accent)) 14%, transparent);
+  color: var(--text-normal);
+}
+
+.todo-archiver-scope-all {
+  display: inline-flex;
+  align-items: center;
+  padding: 3px 11px;
+  border-radius: 999px;
+  background: var(--background-modifier-hover);
+  color: var(--text-muted);
+}
+
+.todo-archiver-scope-clear {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 20px;
+  height: 20px;
+  padding: 0;
+  border: none;
+  border-radius: 50%;
+  background: transparent;
+  box-shadow: none;
+  color: var(--text-muted);
+  cursor: pointer;
+}
+
+.todo-archiver-scope-clear:hover {
+  background: var(--background-modifier-hover);
+  color: var(--text-normal);
+}
+
+.todo-archiver-scope-clear svg {
+  width: 12px;
+  height: 12px;
+}
+
+/* 仪表盘 */
+.todo-archiver-dash {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(300px, 0.6fr);
-  gap: 24px;
+  grid-template-columns: minmax(0, 1fr) minmax(260px, 0.42fr);
+  gap: 20px;
   align-items: start;
 }
 
-.todo-archiver-main,
-.todo-archiver-side {
+.todo-archiver-dash-main,
+.todo-archiver-dash-side {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
   min-width: 0;
 }
 
-.todo-archiver-side {
-  position: sticky;
-  top: 24px;
-  max-height: calc(100vh - 48px);
+.todo-archiver-dash-heading {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-size: var(--font-ui-small);
+  font-weight: 600;
+  color: var(--text-muted);
+}
+
+.todo-archiver-dash-heading-title {
+  flex: 1;
+  min-width: 0;
+  font-size: calc(var(--font-ui-medium) * 1.02);
+  font-weight: 650;
+  letter-spacing: -0.01em;
+  color: var(--text-normal);
+}
+
+.todo-archiver-project-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(230px, 1fr));
+  gap: 14px;
+}
+
+.todo-archiver-project-card {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  min-height: 150px;
+  padding: 16px 16px 14px 18px;
+  border-radius: 14px;
+  border: 1px solid color-mix(in srgb, var(--todo-color, var(--interactive-accent)) 30%, var(--ta-card-border));
+  background: var(--background-secondary);
+  background: linear-gradient(
+    155deg,
+    color-mix(in srgb, var(--background-secondary) 68%, var(--todo-color, var(--interactive-accent)) 32%) 0%,
+    color-mix(in srgb, var(--background-secondary) 94%, var(--todo-color, var(--interactive-accent)) 6%) 46%,
+    color-mix(in srgb, var(--background-secondary) 94%, var(--background-primary)) 100%
+  );
+  box-shadow:
+    inset 0 1px 0 color-mix(in srgb, white 10%, transparent),
+    var(--ta-card-shadow);
+  cursor: pointer;
+  overflow: hidden;
+  transition: transform 180ms cubic-bezier(0.2, 0.8, 0.2, 1), border-color 180ms ease, box-shadow 180ms ease;
+  animation: todo-archiver-card-in 360ms cubic-bezier(0.2, 0.8, 0.2, 1) both;
+}
+
+.todo-archiver-project-card:nth-child(2) {
+  animation-delay: 40ms;
+}
+
+.todo-archiver-project-card:nth-child(3) {
+  animation-delay: 80ms;
+}
+
+.todo-archiver-project-card:nth-child(4) {
+  animation-delay: 120ms;
+}
+
+.todo-archiver-project-card:nth-child(n + 5) {
+  animation-delay: 150ms;
+}
+
+.todo-archiver-project-card::before {
+  content: "";
+  position: absolute;
+  left: 0;
+  top: 16px;
+  bottom: 16px;
+  width: 4px;
+  border-radius: 0 3px 3px 0;
+  background: var(--todo-color, var(--interactive-accent));
+}
+
+.todo-archiver-project-card::after {
+  content: "";
+  position: absolute;
+  right: -42px;
+  top: -42px;
+  width: 120px;
+  height: 120px;
+  border-radius: 50%;
+  background: radial-gradient(
+    circle,
+    color-mix(in srgb, var(--todo-color, var(--interactive-accent)) 30%, transparent),
+    transparent 68%
+  );
+  pointer-events: none;
+  transition: transform 260ms ease, opacity 260ms ease;
+  opacity: 0.9;
+}
+
+.todo-archiver-project-card:hover {
+  border-color: color-mix(in srgb, var(--todo-color, var(--interactive-accent)) 58%, var(--ta-card-border));
+  box-shadow:
+    inset 0 1px 0 color-mix(in srgb, white 10%, transparent),
+    0 18px 34px -22px var(--background-modifier-box-shadow),
+    0 8px 18px -16px var(--todo-color, var(--interactive-accent));
+  transform: translateY(-2px);
+}
+
+.todo-archiver-project-card:hover::after {
+  transform: scale(1.15);
+  opacity: 1;
+}
+
+.todo-archiver-project-card > * {
+  position: relative;
+  z-index: 1;
+}
+
+@keyframes todo-archiver-card-in {
+  0% {
+    opacity: 0;
+    transform: translateY(8px) scale(0.985);
+  }
+  100% {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+.todo-archiver-project-card:focus-visible {
+  outline: 2px solid var(--interactive-accent);
+  outline-offset: 2px;
+}
+
+.todo-archiver-project-card-top {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+
+.todo-archiver-project-name {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: var(--font-ui-medium);
+  font-weight: 650;
+  color: var(--text-normal);
+}
+
+.todo-archiver-status-pill {
+  flex: none;
+  padding: 2px 8px;
+  border-radius: 999px;
+  font-size: var(--font-ui-smaller);
+  font-weight: 500;
+  line-height: 1.45;
+  white-space: nowrap;
+}
+
+.todo-archiver-status-pill.is-doing {
+  color: var(--color-red, var(--text-error));
+  background: color-mix(in srgb, var(--color-red, var(--text-error)) 14%, transparent);
+}
+
+.todo-archiver-status-pill.is-done {
+  color: var(--text-success);
+  background: color-mix(in srgb, var(--text-success) 14%, transparent);
+}
+
+.todo-archiver-status-pill.is-idle {
+  color: var(--text-faint);
+  background: var(--background-modifier-hover);
+}
+
+.todo-archiver-project-edit {
+  display: flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  width: 24px;
+  height: 24px;
+  padding: 0;
+  border: none;
+  border-radius: var(--radius-s);
+  background: none;
+  box-shadow: none;
+  color: var(--text-faint);
+  cursor: pointer;
+  opacity: 0;
+  transition: opacity 150ms ease, background-color 150ms ease, color 150ms ease;
+}
+
+.todo-archiver-project-card:hover .todo-archiver-project-edit,
+.todo-archiver-project-card:focus-within .todo-archiver-project-edit {
+  opacity: 1;
+}
+
+.todo-archiver-project-edit:hover {
+  background: var(--background-modifier-hover);
+  color: var(--text-normal);
+}
+
+.todo-archiver-project-edit svg {
+  width: 14px;
+  height: 14px;
+}
+
+.todo-archiver-project-desc {
+  display: -webkit-box;
+  overflow: hidden;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  font-size: var(--font-ui-smaller);
+  line-height: 1.45;
+  color: var(--text-muted);
+}
+
+.todo-archiver-project-meta {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-top: auto;
+  padding-top: 2px;
+  font-size: var(--font-ui-smaller);
+  color: var(--text-faint);
+  font-variant-numeric: tabular-nums;
+}
+
+.todo-archiver-project-due-overdue {
+  color: var(--text-error);
+  font-weight: 600;
+}
+
+.todo-archiver-project-progress-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.todo-archiver-progress-bar {
+  flex: 1;
+  height: 6px;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--background-modifier-border) 80%, transparent);
+  overflow: hidden;
+}
+
+.todo-archiver-progress-fill {
+  height: 100%;
+  border-radius: inherit;
+  background: linear-gradient(
+    90deg,
+    color-mix(in srgb, var(--todo-color, var(--interactive-accent)) 78%, white 22%),
+    var(--todo-color, var(--interactive-accent))
+  );
+  transition: width 360ms cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+
+.todo-archiver-project-percent {
+  flex: none;
+  min-width: 34px;
+  font-size: var(--font-ui-smaller);
+  font-weight: 600;
+  color: var(--text-muted);
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+
+.todo-archiver-side-card {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 14px;
+  border-radius: var(--radius-m);
+  border: 1px solid var(--ta-card-border);
+  background: var(--background-secondary);
+  background: linear-gradient(
+    180deg,
+    color-mix(in srgb, var(--background-secondary) 84%, var(--interactive-accent) 16%),
+    var(--background-secondary) 110px
+  );
+  box-shadow:
+    inset 0 1px 0 color-mix(in srgb, white 10%, transparent),
+    var(--ta-card-shadow);
+}
+
+.todo-archiver-card-header {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 2px 2px 10px;
+  border-bottom: 1px solid color-mix(in srgb, var(--background-modifier-border) 80%, transparent);
+}
+
+.todo-archiver-card-header .todo-archiver-section-title {
+  flex: 1;
+  min-width: 0;
+  font-size: var(--font-ui-small);
+  font-weight: 650;
+  letter-spacing: -0.01em;
+  color: var(--text-normal);
+}
+
+.todo-archiver-upcoming-list {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  max-height: 340px;
   overflow-y: auto;
 }
 
-.todo-archiver-list {
+.todo-archiver-upcoming-item {
+  display: flex;
+  align-items: flex-start;
+  gap: 9px;
+  padding: 9px 10px;
+  border-radius: 10px;
+  border: 1px solid transparent;
+  font-size: var(--font-ui-small);
+  cursor: pointer;
+  transition: background-color 150ms ease, border-color 150ms ease;
+}
+
+.todo-archiver-upcoming-item:hover {
+  background: var(--background-modifier-hover);
+}
+
+.todo-archiver-upcoming-item:focus-visible {
+  outline: 2px solid var(--interactive-accent);
+  outline-offset: -2px;
+}
+
+.todo-archiver-upcoming-item > .todo-archiver-dot {
+  margin-top: 6px;
+}
+
+.todo-archiver-upcoming-body {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 1px;
+  min-width: 0;
+}
+
+.todo-archiver-upcoming-text {
+  color: var(--text-normal);
+  line-height: 1.4;
+  overflow-wrap: anywhere;
+}
+
+.todo-archiver-upcoming-project {
+  font-size: var(--font-ui-smaller);
+  color: var(--text-faint);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.todo-archiver-upcoming-date {
+  flex: none;
+  padding-top: 1px;
+  font-size: var(--font-ui-smaller);
+  color: var(--text-muted);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.todo-archiver-upcoming-date.is-overdue {
+  color: var(--text-error);
+  font-weight: 600;
+}
+
+.todo-archiver-upcoming-date.is-today {
+  color: var(--text-accent);
+  font-weight: 600;
+}
+
+.todo-archiver-upcoming-empty {
+  padding: 14px 6px;
+  font-size: var(--font-ui-small);
+  font-style: italic;
+  color: var(--text-faint);
+}
+
+.todo-archiver-stats {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.todo-archiver-stat {
+  --stat-color: var(--interactive-accent);
   display: flex;
   flex-direction: column;
-  padding: 6px;
-  border-radius: var(--radius-m);
+  align-items: center;
+  justify-content: center;
+  gap: 3px;
+  min-height: 68px;
+  padding: 10px 6px;
+  border-radius: 12px;
+  border: 1px solid color-mix(in srgb, var(--stat-color) 28%, var(--ta-card-border));
+  background: linear-gradient(
+    180deg,
+    color-mix(in srgb, var(--background-secondary) 80%, var(--stat-color) 20%),
+    var(--background-secondary)
+  );
+  box-shadow:
+    inset 0 1px 0 color-mix(in srgb, white 10%, transparent),
+    var(--ta-card-shadow);
+  box-sizing: border-box;
+}
+
+.todo-archiver-stat.is-total {
+  --stat-color: var(--color-blue, var(--interactive-accent));
+}
+
+.todo-archiver-stat.is-doing {
+  --stat-color: var(--color-red, var(--text-error));
+}
+
+.todo-archiver-stat.is-done {
+  --stat-color: var(--text-success);
+}
+
+.todo-archiver-stat.is-rate {
+  --stat-color: var(--color-purple, var(--interactive-accent));
+}
+
+.todo-archiver-stat-value {
+  font-size: calc(var(--font-ui-medium) * 1.12);
+  font-weight: 700;
+  line-height: 1.2;
+  color: color-mix(in srgb, var(--stat-color) 62%, var(--text-normal));
+  font-variant-numeric: tabular-nums;
+}
+
+.todo-archiver-stat-label {
+  font-size: var(--font-ui-smaller);
+  color: var(--text-faint);
+  white-space: nowrap;
+}
+
+.todo-archiver-stat-ring {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  background: conic-gradient(
+    var(--stat-color, var(--interactive-accent)) calc(var(--progress, 0) * 1%),
+    var(--background-modifier-border) 0
+  );
+}
+
+.todo-archiver-stat-ring::before {
+  content: "";
+  position: absolute;
+  inset: 4px;
+  border-radius: 50%;
+  background: var(--background-secondary);
+}
+
+.todo-archiver-stat-ring span {
+  position: relative;
+  font-size: 10px;
+  font-weight: 700;
+  color: var(--text-normal);
+  font-variant-numeric: tabular-nums;
+}
+
+.todo-archiver-task-project {
+  display: inline-flex;
+  align-self: flex-start;
+  align-items: center;
+  gap: 5px;
+  margin-top: 2px;
+  padding: 1px 8px 1px 6px;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--todo-color, var(--interactive-accent)) 12%, transparent);
+  font-size: var(--font-ui-smaller);
+  line-height: 1.5;
+  color: var(--text-muted);
+}
+
+.todo-archiver-task-project .todo-archiver-dot {
+  width: 6px;
+  height: 6px;
+}
+
+.todo-archiver-shell .is-filtered-out {
+  display: none;
+}
+
+.todo-archiver-board {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 18px;
+  align-items: stretch;
+}
+
+.todo-archiver-col {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  min-height: 220px;
+  padding: 8px;
+  border-radius: 14px;
   background: var(--background-secondary);
   background: linear-gradient(
     180deg,
     color-mix(in srgb, var(--background-secondary) 92%, var(--interactive-accent) 8%),
-    var(--background-secondary) 96px
+    var(--background-secondary) 130px
   );
-  border: 1px solid var(--background-modifier-border);
+  border: 1px solid var(--ta-card-border);
+  transition: border-color 150ms ease, box-shadow 150ms ease, background-color 150ms ease;
 }
 
 .todo-archiver-list-header {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
-  gap: 8px;
-  padding: 6px 10px 10px;
-  border-bottom: 1px solid var(--background-modifier-border);
+  gap: 10px;
+  padding: 4px 4px 10px;
+}
+
+.todo-archiver-col-body {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 6px;
+  min-width: 0;
+  padding: 6px 0 2px;
 }
 
 .todo-archiver-row {
   position: relative;
   display: flex;
   align-items: flex-start;
-  gap: 12px;
+  gap: 8px;
   min-height: 44px;
-  padding: 11px 12px;
-  border-radius: var(--radius-s);
-  cursor: default;
+  padding: 10px 8px 10px 10px;
+  border-radius: 10px;
+  border: 1px solid var(--ta-row-border);
+  background: var(--background-primary);
+  box-shadow: 0 1px 3px color-mix(in srgb, var(--background-modifier-box-shadow) 55%, transparent);
+  cursor: grab;
   line-height: 1.45;
   font-size: var(--font-ui-medium);
   color: var(--text-normal);
-  transition: background-color 160ms ease;
+  transition: background-color 160ms ease, border-color 160ms ease, box-shadow 160ms ease;
 }
 
 .todo-archiver-row::before {
   content: "";
   position: absolute;
   left: 0;
-  top: 10px;
-  bottom: 10px;
+  top: 12px;
+  bottom: 12px;
   width: 2px;
   border-radius: 2px;
   background: transparent;
@@ -308,13 +1277,15 @@
   opacity: 0.6;
 }
 
-.todo-archiver-row + .todo-archiver-row {
-  border-top: 1px solid var(--background-modifier-border);
-  border-radius: 0;
+.todo-archiver-col-doing .todo-archiver-row {
+  border-color: color-mix(in srgb, var(--color-red, var(--text-error)) 48%, var(--ta-row-border));
+  background: color-mix(in srgb, var(--background-primary) 92%, var(--color-red, var(--text-error)) 8%);
 }
 
 .todo-archiver-row:hover {
-  background: var(--background-modifier-hover);
+  border-color: color-mix(in srgb, var(--interactive-accent) 40%, var(--ta-row-border));
+  background: color-mix(in srgb, var(--background-primary) 94%, var(--interactive-accent) 6%);
+  box-shadow: 0 6px 16px -10px color-mix(in srgb, var(--background-modifier-box-shadow) 85%, transparent);
 }
 
 .todo-archiver-row:focus-within {
@@ -358,6 +1329,22 @@
 .todo-archiver-checkbox:hover .todo-archiver-checkbox-mark {
   border-color: var(--interactive-accent);
   background: color-mix(in srgb, var(--interactive-accent) 12%, transparent);
+}
+
+.todo-archiver-row-doing .todo-archiver-checkbox-mark {
+  border-color: var(--color-red, var(--text-error));
+}
+
+.todo-archiver-row-doing .todo-archiver-checkbox-mark::before {
+  content: "";
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--color-red, var(--text-error));
+}
+
+.todo-archiver-row-doing.todo-archiver-row-completing .todo-archiver-checkbox-mark::before {
+  display: none;
 }
 
 .todo-archiver-checkbox input:focus-visible + .todo-archiver-checkbox-mark {
@@ -452,6 +1439,7 @@
 }
 
 .todo-archiver-edit,
+.todo-archiver-status,
 .todo-archiver-delete,
 .todo-archiver-restore {
   display: flex;
@@ -472,6 +1460,7 @@
 }
 
 .todo-archiver-edit,
+.todo-archiver-status,
 .todo-archiver-delete {
   margin-top: 2px;
 }
@@ -483,6 +1472,8 @@
 
 .todo-archiver-row:hover .todo-archiver-edit,
 .todo-archiver-row:focus-within .todo-archiver-edit,
+.todo-archiver-row:hover .todo-archiver-status,
+.todo-archiver-row:focus-within .todo-archiver-status,
 .todo-archiver-row:hover .todo-archiver-delete,
 .todo-archiver-row:focus-within .todo-archiver-delete,
 .todo-archiver-done:hover .todo-archiver-restore,
@@ -496,6 +1487,11 @@
   color: var(--text-normal);
 }
 
+.todo-archiver-status:hover {
+  background: var(--background-modifier-hover);
+  color: var(--interactive-accent);
+}
+
 .todo-archiver-delete:hover {
   background: var(--background-modifier-hover);
   color: var(--text-error);
@@ -505,11 +1501,13 @@
   display: none;
 }
 
+.todo-archiver-row-editing .todo-archiver-status,
 .todo-archiver-row-editing .todo-archiver-delete {
   display: none;
 }
 
 .todo-archiver-edit svg,
+.todo-archiver-status svg,
 .todo-archiver-delete svg,
 .todo-archiver-restore svg {
   width: 16px;
@@ -523,6 +1521,7 @@
 
 .todo-archiver-row-editing {
   background: var(--background-modifier-hover);
+  cursor: text;
 }
 
 .todo-archiver-edit-input {
@@ -539,6 +1538,7 @@
 
 @media (hover: none) {
   .todo-archiver-edit,
+  .todo-archiver-status,
   .todo-archiver-delete,
   .todo-archiver-restore {
     opacity: 1;
@@ -588,60 +1588,98 @@
   font-style: italic;
 }
 
-.todo-archiver-section {
-  display: flex;
-  flex-direction: column;
-  gap: 10px;
-  padding: 16px;
-  border-radius: var(--radius-m);
+.todo-archiver-capture,
+.todo-archiver-col {
   background: var(--background-secondary);
   background: linear-gradient(
     180deg,
-    color-mix(in srgb, var(--background-secondary) 92%, var(--interactive-accent) 8%),
-    var(--background-secondary) 96px
-  );
-  border: 1px solid var(--background-modifier-border);
-}
-
-.todo-archiver-capture,
-.todo-archiver-list,
-.todo-archiver-section {
-  background: color-mix(in srgb, var(--background-secondary) 90%, transparent);
-  background: linear-gradient(
-    180deg,
-    color-mix(in srgb, var(--background-secondary) 86%, transparent),
-    color-mix(in srgb, var(--background-secondary) 92%, transparent) 96px
+    color-mix(in srgb, var(--background-secondary) 88%, var(--interactive-accent) 12%),
+    var(--background-secondary) 130px
   );
   box-shadow:
-    inset 0 1px 0 color-mix(in srgb, white 5%, transparent),
-    0 1px 2px color-mix(in srgb, var(--background-modifier-box-shadow) 55%, transparent),
-    0 14px 32px -22px var(--background-modifier-box-shadow);
-  backdrop-filter: blur(12px) saturate(1.05);
-  -webkit-backdrop-filter: blur(12px) saturate(1.05);
+    inset 0 1px 0 color-mix(in srgb, white 10%, transparent),
+    var(--ta-card-shadow);
 }
 
-.todo-archiver-section-header {
-  display: flex;
-  align-items: center;
-  gap: 8px;
+.todo-archiver-col {
+  border-color: color-mix(in srgb, var(--col-color, var(--interactive-accent)) 26%, var(--ta-card-border));
+  background: linear-gradient(
+    180deg,
+    color-mix(in srgb, var(--background-secondary) 84%, var(--col-color, var(--interactive-accent)) 16%),
+    var(--background-secondary) 140px
+  );
+}
+
+.todo-archiver-col-todo {
+  --col-color: var(--color-blue, var(--interactive-accent));
+}
+
+.todo-archiver-col-doing {
+  --col-color: var(--color-red, var(--text-error));
+}
+
+.todo-archiver-col-done {
+  --col-color: var(--text-success);
 }
 
 .todo-archiver-section-icon {
   display: flex;
   flex: none;
-  color: var(--text-faint);
+  align-items: center;
+  justify-content: center;
+  width: 26px;
+  height: 26px;
+  border-radius: 8px;
+  background: color-mix(in srgb, var(--interactive-accent) 13%, transparent);
+  color: var(--interactive-accent);
 }
 
 .todo-archiver-section-icon svg {
-  width: 14px;
-  height: 14px;
+  width: 15px;
+  height: 15px;
 }
 
 .todo-archiver-section-title {
-  font-size: var(--font-ui-smaller);
-  font-weight: 600;
-  letter-spacing: 0.04em;
-  color: var(--text-muted);
+  flex: 1;
+  min-width: 0;
+  font-size: var(--font-ui-small);
+  font-weight: 650;
+  letter-spacing: -0.01em;
+  color: var(--text-normal);
+}
+
+.todo-archiver-col-todo .todo-archiver-section-icon {
+  background: color-mix(in srgb, var(--color-blue, var(--interactive-accent)) 13%, transparent);
+  color: var(--color-blue, var(--interactive-accent));
+}
+
+.todo-archiver-col-doing .todo-archiver-section-icon {
+  background: color-mix(in srgb, var(--color-red, var(--text-error)) 14%, transparent);
+  color: var(--color-red, var(--text-error));
+}
+
+.todo-archiver-col-doing .todo-archiver-section-title {
+  color: var(--color-red, var(--text-error));
+}
+
+.todo-archiver-col-done .todo-archiver-section-icon {
+  background: color-mix(in srgb, var(--text-success) 14%, transparent);
+  color: var(--text-success);
+}
+
+.todo-archiver-col-todo .todo-archiver-badge {
+  background: color-mix(in srgb, var(--color-blue, var(--interactive-accent)) 13%, transparent);
+  color: var(--color-blue, var(--interactive-accent));
+}
+
+.todo-archiver-col-doing .todo-archiver-badge {
+  background: color-mix(in srgb, var(--color-red, var(--text-error)) 14%, transparent);
+  color: var(--color-red, var(--text-error));
+}
+
+.todo-archiver-col-done .todo-archiver-badge {
+  background: color-mix(in srgb, var(--text-success) 14%, transparent);
+  color: var(--text-success);
 }
 
 .todo-archiver-badge {
@@ -662,12 +1700,25 @@
 }
 
 .todo-archiver-done {
+  position: relative;
   display: flex;
   align-items: flex-start;
   gap: 8px;
+  padding: 10px 10px;
+  border-radius: 10px;
+  border: 1px solid var(--ta-row-border);
+  background: var(--background-primary);
+  box-shadow: 0 1px 3px color-mix(in srgb, var(--background-modifier-box-shadow) 45%, transparent);
   font-size: var(--font-ui-small);
   color: var(--text-muted);
   line-height: 1.45;
+  cursor: grab;
+  transition: background-color 160ms ease, border-color 160ms ease;
+}
+
+.todo-archiver-done:hover {
+  border-color: color-mix(in srgb, var(--text-success) 35%, var(--ta-row-border));
+  background: color-mix(in srgb, var(--background-primary) 94%, var(--text-success) 6%);
 }
 
 .todo-archiver-done-mark {
@@ -695,10 +1746,170 @@
   font-variant-numeric: tabular-nums;
 }
 
-.todo-archiver-empty-done {
+.todo-archiver-empty-done,
+.todo-archiver-col-empty {
+  padding: 24px 10px;
+  text-align: center;
   font-size: var(--font-ui-small);
   font-style: italic;
   color: var(--text-faint);
+}
+
+.todo-archiver-col-empty {
+  margin: 4px;
+  border: 1px dashed var(--background-modifier-border);
+  border-radius: var(--radius-s);
+}
+
+/* 拖拽 */
+.todo-archiver-row-dragging {
+  opacity: 0.4;
+}
+
+.todo-archiver-col-over {
+  border-color: var(--interactive-accent);
+  background: linear-gradient(
+    180deg,
+    color-mix(in srgb, var(--interactive-accent) 10%, transparent),
+    color-mix(in srgb, var(--background-secondary) 86%, transparent)
+  );
+  box-shadow:
+    0 0 0 2px color-mix(in srgb, var(--interactive-accent) 28%, transparent),
+    0 14px 32px -22px var(--background-modifier-box-shadow);
+}
+
+/* 卡片间流转管道：覆盖在原位置与目标位置之间 */
+.todo-archiver-flow-pipe {
+  position: absolute;
+  top: 0;
+  left: 0;
+  z-index: 3;
+  overflow: visible;
+  pointer-events: none;
+}
+
+.todo-archiver-flow-tube {
+  fill: none;
+  stroke: color-mix(in srgb, var(--interactive-accent) 22%, transparent);
+  stroke-width: 10;
+  stroke-linecap: round;
+}
+
+.todo-archiver-flow-dash {
+  fill: none;
+  stroke: var(--interactive-accent);
+  stroke-width: 2.5;
+  stroke-linecap: round;
+  stroke-dasharray: 1 12;
+  animation: todo-archiver-flow 700ms linear infinite;
+}
+
+.todo-archiver-flow-dot {
+  fill: var(--interactive-accent);
+  stroke: var(--interactive-accent);
+  stroke-width: 2;
+}
+
+.todo-archiver-flow-done .todo-archiver-flow-tube {
+  stroke: color-mix(in srgb, var(--text-success) 24%, transparent);
+}
+
+.todo-archiver-flow-done .todo-archiver-flow-dash,
+.todo-archiver-flow-done .todo-archiver-flow-dot {
+  stroke: var(--text-success);
+  fill: var(--text-success);
+}
+
+@keyframes todo-archiver-flow {
+  to {
+    stroke-dashoffset: -13;
+  }
+}
+
+.todo-archiver-row-enter {
+  animation: todo-archiver-row-in 360ms cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+
+@keyframes todo-archiver-row-in {
+  0% {
+    opacity: 0;
+    transform: translateY(-8px) scale(0.97);
+    background-color: color-mix(in srgb, var(--interactive-accent) 22%, transparent);
+  }
+  60% {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+  100% {
+    background-color: transparent;
+  }
+}
+
+.todo-archiver-done-enter {
+  animation: todo-archiver-done-in 420ms cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+
+@keyframes todo-archiver-done-in {
+  0% {
+    opacity: 0;
+    transform: translateY(-8px) scale(0.97);
+    background-color: color-mix(in srgb, var(--text-success) 22%, transparent);
+  }
+  60% {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+    background-color: color-mix(in srgb, var(--text-success) 14%, transparent);
+  }
+  100% {
+    background-color: transparent;
+  }
+}
+
+/* 标记流转：落地时勾号绘入 / 进行中圆点弹出 / 列计数跳动 */
+.todo-archiver-mark-draw .todo-archiver-done-mark path {
+  animation: todo-archiver-draw 340ms 160ms ease-out both;
+}
+
+@keyframes todo-archiver-draw {
+  0% {
+    stroke-dasharray: 24;
+    stroke-dashoffset: 24;
+  }
+  100% {
+    stroke-dasharray: 24;
+    stroke-dashoffset: 0;
+  }
+}
+
+.todo-archiver-mark-draw .todo-archiver-checkbox-mark::before {
+  animation: todo-archiver-dot-pop 280ms 120ms cubic-bezier(0.2, 1.4, 0.4, 1) both;
+}
+
+@keyframes todo-archiver-dot-pop {
+  0% {
+    transform: scale(0);
+  }
+  100% {
+    transform: scale(1);
+  }
+}
+
+.todo-archiver-badge-bump {
+  animation: todo-archiver-badge-bump 340ms cubic-bezier(0.2, 1.4, 0.4, 1);
+}
+
+@keyframes todo-archiver-badge-bump {
+  0% {
+    transform: scale(1);
+  }
+  45% {
+    transform: scale(1.35);
+    background: color-mix(in srgb, var(--interactive-accent) 24%, var(--background-modifier-hover));
+    color: var(--text-normal);
+  }
+  100% {
+    transform: scale(1);
+  }
 }
 
 .todo-archiver-link {
@@ -744,36 +1955,57 @@
   .todo-archiver-capture,
   .todo-archiver-capture button.mod-cta,
   .todo-archiver-capture input,
+  .todo-archiver-col,
   .todo-archiver-row,
   .todo-archiver-row::before,
   .todo-archiver-row-completing,
+  .todo-archiver-done,
   .todo-archiver-checkbox-mark,
   .todo-archiver-edit,
+  .todo-archiver-status,
   .todo-archiver-delete,
   .todo-archiver-restore,
-  .todo-archiver-link {
+  .todo-archiver-link,
+  .todo-archiver-sidebar-new,
+  .todo-archiver-board-toggle,
+  .todo-archiver-side-item,
+  .todo-archiver-project-card,
+  .todo-archiver-project-card::after,
+  .todo-archiver-project-edit,
+  .todo-archiver-progress-fill,
+  .todo-archiver-upcoming-item,
+  .todo-archiver-header-new {
     transition: none;
   }
 
   .todo-archiver-checkbox input:checked + .todo-archiver-checkbox-mark,
-  .todo-archiver-checkbox input:checked + .todo-archiver-checkbox-mark::after {
+  .todo-archiver-checkbox input:checked + .todo-archiver-checkbox-mark::after,
+  .todo-archiver-project-card,
+  .todo-archiver-row-enter,
+  .todo-archiver-done-enter,
+  .todo-archiver-mark-draw .todo-archiver-done-mark path,
+  .todo-archiver-mark-draw .todo-archiver-checkbox-mark::before,
+  .todo-archiver-flow-dash,
+  .todo-archiver-badge-bump {
     animation: none;
   }
 }
 
-@media (max-width: 720px) {
-  .todo-archiver-page {
-    max-width: 760px;
-  }
-
-  .todo-archiver-columns {
+@media (max-width: 1080px) {
+  .todo-archiver-board,
+  .todo-archiver-dash {
     grid-template-columns: minmax(0, 1fr);
   }
+}
 
-  .todo-archiver-side {
-    position: static;
-    max-height: none;
-    overflow: visible;
+@media (max-width: 760px) {
+  .todo-archiver-sidebar {
+    width: 176px;
+    padding: 14px 8px 10px;
+  }
+
+  .todo-archiver-page {
+    padding: 24px 16px 40px;
   }
 }
 
