@@ -31,11 +31,51 @@ export class ProjectModal extends Modal {
     const fallbackColor = PROJECT_COLORS[0].key;
     if (!PROJECT_COLORS.some((item) => item.key === draft.color)) draft.color = fallbackColor;
 
+    let nameInput!: HTMLInputElement;
     new Setting(contentEl).setName("名称").addText((text) => {
+      nameInput = text.inputEl;
       text.setPlaceholder("例如：智能小车项目").setValue(draft.name);
       text.inputEl.maxLength = 60;
-      text.onChange((value) => (draft.name = value));
+      text.onChange((value) => {
+        draft.name = value;
+        text.inputEl.removeAttribute("aria-invalid");
+      });
+      text.inputEl.addEventListener("keydown", (event) => {
+        if (event.key === "Enter" && !event.isComposing) {
+          event.preventDefault();
+          save();
+        }
+      });
     });
+
+    const save = () => {
+      const name = draft.name.trim();
+      const fail = (message: string) => {
+        new Notice(message);
+        nameInput.setAttribute("aria-invalid", "true");
+        nameInput.focus();
+      };
+      if (!name) {
+        fail(inboxMode ? "名称不能为空" : "项目名称不能为空");
+        return;
+      }
+      if (/[\r\n]/.test(name) || /[📁📅➕✅]/.test(name)) {
+        fail("名称不能包含换行或 📁 📅 ➕ ✅");
+        return;
+      }
+      if (name !== previousName && this.opts.existingNames.includes(name)) {
+        fail("已存在同名项目");
+        return;
+      }
+      const meta: ProjectMeta = {
+        name,
+        color: draft.color,
+        desc: draft.desc.trim(),
+        due: draft.due.trim(),
+      };
+      this.close();
+      void this.opts.onSubmit(meta, previousName);
+    };
 
     if (!inboxMode) {
       new Setting(contentEl).setName("描述").addText((text) => {
@@ -49,54 +89,61 @@ export class ProjectModal extends Modal {
         text.onChange((value) => (draft.due = value));
       });
 
-      new Setting(contentEl).setName("颜色").addDropdown((dropdown) => {
-        for (const color of PROJECT_COLORS) dropdown.addOption(color.key, color.label);
-        dropdown.setValue(draft.color);
-        dropdown.onChange((value) => (draft.color = value));
+      const colorSetting = new Setting(contentEl).setName("颜色");
+      const swatches = colorSetting.controlEl.createDiv({
+        cls: "todo-archiver-color-swatches",
+        attr: { role: "group", "aria-label": "项目颜色" },
       });
+      const swatchButtons: HTMLButtonElement[] = [];
+      const syncSwatches = () => {
+        for (const button of swatchButtons) {
+          const active = button.dataset.color === draft.color;
+          button.classList.toggle("is-selected", active);
+          button.setAttribute("aria-pressed", String(active));
+        }
+      };
+      for (const color of PROJECT_COLORS) {
+        const swatch = swatches.createEl("button", {
+          cls: "todo-archiver-color-swatch",
+          attr: { type: "button", "aria-label": color.label, title: color.label },
+        });
+        swatch.dataset.color = color.key;
+        swatch.style.setProperty("--swatch", `var(--color-${color.key}, var(--interactive-accent))`);
+        swatch.addEventListener("click", () => {
+          draft.color = color.key;
+          syncSwatches();
+        });
+        swatchButtons.push(swatch);
+      }
+      syncSwatches();
     }
 
     const actions = new Setting(contentEl);
     if (!inboxMode && previousName && this.opts.onDelete) {
+      const projectName = previousName;
+      const onDelete = this.opts.onDelete;
+      let armed = false;
       actions.addButton((button) =>
         button
           .setButtonText("删除项目")
           .setWarning()
           .onClick(() => {
+            if (!armed) {
+              armed = true;
+              button.setButtonText(`确认删除「${projectName}」`);
+              return;
+            }
             this.close();
-            void this.opts.onDelete?.();
+            void onDelete();
           }),
       );
     }
     actions.addButton((button) => button.setButtonText("取消").onClick(() => this.close()));
-    actions.addButton((button) =>
-      button
-        .setButtonText("保存")
-        .setCta()
-        .onClick(() => {
-          const name = draft.name.trim();
-          if (!name) {
-            new Notice(inboxMode ? "名称不能为空" : "项目名称不能为空");
-            return;
-          }
-          if (/[\r\n]/.test(name) || /[📁📅➕✅]/.test(name)) {
-            new Notice("名称不能包含换行或 📁 📅 ➕ ✅");
-            return;
-          }
-          if (name !== previousName && this.opts.existingNames.includes(name)) {
-            new Notice("已存在同名项目");
-            return;
-          }
-          const meta: ProjectMeta = {
-            name,
-            color: draft.color,
-            desc: draft.desc.trim(),
-            due: draft.due.trim(),
-          };
-          this.close();
-          void this.opts.onSubmit(meta, previousName);
-        }),
-    );
+    actions.addButton((button) => button.setButtonText("保存").setCta().onClick(save));
+    window.setTimeout(() => {
+      nameInput.focus();
+      nameInput.select();
+    }, 0);
   }
 
   onClose(): void {

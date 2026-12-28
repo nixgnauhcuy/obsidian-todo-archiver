@@ -124,6 +124,7 @@ export class TodoFileView extends FileView {
   private projectEl: HTMLSelectElement | null = null;
   private dragging: DragState | null = null;
   private movingKey: { column: Column; text: string; from?: DOMRect } | null = null;
+  private focusAfterRender: string | null = null;
   private counts: Record<Column, number> | null = null;
   private mode: Mode = "dashboard";
   private selectedProject: string | null = null;
@@ -176,8 +177,31 @@ export class TodoFileView extends FileView {
     this.projectEl = null;
     this.dragging = null;
     this.movingKey = null;
+    this.focusAfterRender = null;
     this.counts = null;
     this.contentEl.empty();
+  }
+
+  /** 重渲染会重建 DOM；按 data-focus-key 把焦点还给操作前的控件。 */
+  private restoreFocus(key: string | null, selection: [number, number] | null): void {
+    if (!key) return;
+    const target = Array.from(
+      this.contentEl.querySelectorAll<HTMLElement>("[data-focus-key]"),
+    ).find((el) => el.dataset.focusKey === key);
+    if (!target) return;
+    target.focus();
+    if (
+      selection &&
+      target instanceof HTMLInputElement &&
+      target.selectionStart !== null &&
+      target.selectionEnd !== null
+    ) {
+      try {
+        target.setSelectionRange(selection[0], selection[1]);
+      } catch {
+        // 部分 input 类型不支持设置选区
+      }
+    }
   }
 
   focusCapture(): void {
@@ -378,6 +402,27 @@ export class TodoFileView extends FileView {
     const percent =
       progressTotal === 0 ? 0 : Math.round((doneToday.length / progressTotal) * 100);
 
+    let restoreKey = this.focusAfterRender;
+    this.focusAfterRender = null;
+    let restoreSelection: [number, number] | null = null;
+    if (!restoreKey) {
+      const active = document.activeElement;
+      if (
+        active instanceof HTMLElement &&
+        this.contentEl.contains(active) &&
+        active.matches(":focus-visible")
+      ) {
+        restoreKey = active.dataset.focusKey ?? null;
+        if (
+          active instanceof HTMLInputElement &&
+          active.selectionStart !== null &&
+          active.selectionEnd !== null
+        ) {
+          restoreSelection = [active.selectionStart, active.selectionEnd];
+        }
+      }
+    }
+
     this.contentEl.empty();
     this.inputEl = null;
     this.dueEl = null;
@@ -391,7 +436,15 @@ export class TodoFileView extends FileView {
 
     const header = root.createDiv({ cls: "todo-archiver-header" });
     const heading = header.createDiv({ cls: "todo-archiver-heading" });
-    heading.createDiv({ cls: "todo-archiver-title", text: "待办" });
+    if (this.mode === "board" && this.selectedProject !== null) {
+      heading.createDiv({ cls: "todo-archiver-title-eyebrow", text: "待办" });
+      heading.createDiv({
+        cls: "todo-archiver-title",
+        text: projectLabel(this.selectedProject, this.inboxName),
+      });
+    } else {
+      heading.createDiv({ cls: "todo-archiver-title", text: "待办" });
+    }
     const headingMeta = heading.createDiv({ cls: "todo-archiver-heading-meta" });
     const date = headingMeta.createDiv({ cls: "todo-archiver-date" });
     setIcon(
@@ -445,6 +498,7 @@ export class TodoFileView extends FileView {
       this.renderDashboard(root, { todo, today, projects, stats });
     }
     this.applySearch();
+    this.restoreFocus(restoreKey, restoreSelection);
   }
 
   private renderSidebar(
@@ -460,7 +514,14 @@ export class TodoFileView extends FileView {
     setIcon(brandIcon, "list-todo");
     const brandText = brand.createDiv({ cls: "todo-archiver-brand-text" });
     brandText.createDiv({ cls: "todo-archiver-brand-name", text: "待办" });
-    brandText.createDiv({ cls: "todo-archiver-brand-sub", text: "PROJECT MANAGER" });
+    const openCount = projects.reduce(
+      (sum, item) => sum + item.stats.todo + item.stats.doing,
+      0,
+    );
+    brandText.createDiv({
+      cls: "todo-archiver-brand-sub",
+      text: projects.length === 0 ? "还没有项目" : `${projects.length} 个项目 · ${openCount} 条待办`,
+    });
 
     const newBtn = sidebar.createEl("button", { cls: "todo-archiver-sidebar-new" });
     newBtn.type = "button";
@@ -475,6 +536,7 @@ export class TodoFileView extends FileView {
       cls: `todo-archiver-board-toggle${this.mode === "board" ? " is-active" : ""}`,
     });
     toggle.type = "button";
+    toggle.dataset.focusKey = "board-toggle";
     toggle.setAttribute("aria-pressed", String(this.mode === "board"));
     setIcon(
       toggle.createSpan({ cls: "todo-archiver-toggle-icon", attr: { "aria-hidden": "true" } }),
@@ -500,13 +562,26 @@ export class TodoFileView extends FileView {
     );
     const search = searchWrap.createEl("input", {
       cls: "todo-archiver-search",
-      attr: { placeholder: "搜索项目…", "aria-label": "搜索项目" },
+      attr: {
+        placeholder: "搜索项目…",
+        "aria-label": "搜索项目",
+        title: "按名称或描述筛选项目",
+      },
     });
     search.type = "search";
+    search.dataset.focusKey = "search";
     search.value = this.search;
     search.addEventListener("input", () => {
       this.search = search.value;
       this.applySearch();
+    });
+    search.addEventListener("keydown", (event) => {
+      if (event.key === "Escape" && search.value) {
+        event.preventDefault();
+        search.value = "";
+        this.search = "";
+        this.applySearch();
+      }
     });
 
     const listLabel = sidebar.createDiv({ cls: "todo-archiver-side-label" });
@@ -522,6 +597,7 @@ export class TodoFileView extends FileView {
         }`,
       });
       item.type = "button";
+      item.dataset.focusKey = `side-item:${entry.key}`;
       item.style.setProperty("--todo-color", projectColor(entry));
       item.dataset.projectSearch = `${name} ${entry.meta?.desc ?? ""}`.toLowerCase();
       item.title = name;
@@ -535,6 +611,11 @@ export class TodoFileView extends FileView {
     }
     if (projects.length === 0) {
       list.createDiv({ cls: "todo-archiver-side-empty", text: "还没有项目" });
+    } else {
+      list.createDiv({
+        cls: "todo-archiver-search-empty is-filtered-out",
+        text: "没有匹配的项目",
+      });
     }
 
     const footer = sidebar.createDiv({ cls: "todo-archiver-sidebar-footer" });
@@ -552,10 +633,17 @@ export class TodoFileView extends FileView {
 
   private applySearch(): void {
     const query = this.search.trim().toLowerCase();
+    let matched = 0;
     this.contentEl.querySelectorAll<HTMLElement>("[data-project-search]").forEach((el) => {
       const haystack = el.dataset.projectSearch ?? "";
-      el.classList.toggle("is-filtered-out", query !== "" && !haystack.includes(query));
+      const hidden = query !== "" && !haystack.includes(query);
+      el.classList.toggle("is-filtered-out", hidden);
+      if (!hidden) matched += 1;
     });
+    const showEmpty = query !== "" && matched === 0;
+    this.contentEl
+      .querySelectorAll<HTMLElement>(".todo-archiver-search-empty")
+      .forEach((el) => el.classList.toggle("is-filtered-out", !showEmpty));
   }
 
   private async openProjectBoard(key: string): Promise<void> {
@@ -595,9 +683,19 @@ export class TodoFileView extends FileView {
         cls: "todo-archiver-empty-text",
         text: "还没有项目，点「新建项目」或在看板里记一条待办",
       });
+      const action = empty.createEl("button", {
+        cls: "todo-archiver-empty-action mod-cta",
+        text: "新建项目",
+      });
+      action.type = "button";
+      action.addEventListener("click", () => this.openProjectModal());
     } else {
       const grid = main.createDiv({ cls: "todo-archiver-project-grid" });
       for (const entry of projects) this.renderProjectCard(grid, entry, today);
+      main.createDiv({
+        cls: "todo-archiver-search-empty is-filtered-out",
+        text: "没有匹配的项目",
+      });
     }
 
     const side = dash.createDiv({ cls: "todo-archiver-dash-side" });
@@ -634,7 +732,10 @@ export class TodoFileView extends FileView {
           cls: `todo-archiver-upcoming-date ${label.cls}`.trim(),
           text: label.text,
         });
-        const open = () => void this.openProjectBoard(key);
+        const open = () => {
+          this.focusAfterRender = "capture";
+          void this.openProjectBoard(key);
+        };
         row.addEventListener("click", open);
         row.addEventListener("keydown", (event) => {
           if (event.key === "Enter" || event.key === " ") {
@@ -672,20 +773,23 @@ export class TodoFileView extends FileView {
     const { key, meta, stats } = entry;
     const name = projectLabel(key, this.inboxName);
     const card = parent.createDiv({ cls: "todo-archiver-project-card" });
-    card.tabIndex = 0;
-    card.setAttribute("role", "button");
-    card.setAttribute("aria-label", `打开项目：${name}`);
     card.style.setProperty("--todo-color", projectColor(entry));
     card.dataset.projectSearch = `${name} ${meta?.desc ?? ""}`.toLowerCase();
 
     const top = card.createDiv({ cls: "todo-archiver-project-card-top" });
     top.createSpan({ cls: "todo-archiver-dot", attr: { "aria-hidden": "true" } });
-    top.createSpan({ cls: "todo-archiver-project-name", text: name });
+    const openBtn = top.createEl("button", {
+      cls: "todo-archiver-project-name",
+      text: name,
+      attr: { "aria-label": `打开项目：${name}`, title: name },
+    });
+    openBtn.type = "button";
     const status = projectStatus(stats);
     top.createSpan({ cls: `todo-archiver-status-pill ${status.cls}`, text: status.text });
     {
       const edit = top.createEl("button", { cls: "todo-archiver-project-edit" });
       edit.type = "button";
+      edit.dataset.focusKey = `card-edit:${key}`;
       edit.setAttribute("aria-label", key === "" ? "重命名收件箱" : `编辑项目：${name}`);
       edit.setAttribute("title", key === "" ? "重命名收件箱" : "编辑项目");
       setIcon(edit, "pencil");
@@ -717,14 +821,9 @@ export class TodoFileView extends FileView {
       text: `${stats.percent}%`,
     });
 
-    const open = () => void this.openProjectBoard(key);
-    card.addEventListener("click", open);
-    card.addEventListener("keydown", (event) => {
-      if (event.target !== card) return;
-      if (event.key === "Enter" || event.key === " ") {
-        event.preventDefault();
-        open();
-      }
+    card.addEventListener("click", (event) => {
+      if (event.detail === 0) this.focusAfterRender = "capture";
+      void this.openProjectBoard(key);
     });
   }
 
@@ -817,6 +916,7 @@ export class TodoFileView extends FileView {
       setIcon(clear, "x");
       clear.addEventListener("click", () => {
         this.selectedProject = null;
+        this.focusAfterRender = "capture";
         void this.render();
       });
     } else {
@@ -832,6 +932,7 @@ export class TodoFileView extends FileView {
     input.type = "text";
     input.placeholder = "记一条待办…";
     input.setAttribute("aria-label", "新待办");
+    input.dataset.focusKey = "capture";
     input.value = draft;
     this.inputEl = input;
 
@@ -930,6 +1031,12 @@ export class TodoFileView extends FileView {
           "check-circle",
         );
         empty.createDiv({ cls: "todo-archiver-empty-text", text: "没有待办，记一条？" });
+        const action = empty.createEl("button", {
+          cls: "todo-archiver-empty-action mod-cta",
+          text: "记一条待办",
+        });
+        action.type = "button";
+        action.addEventListener("click", () => this.inputEl?.focus());
       } else {
         todoCol.body.createDiv({
           cls: "todo-archiver-col-empty",
@@ -992,11 +1099,14 @@ export class TodoFileView extends FileView {
         });
         const restore = row.createEl("button", { cls: "todo-archiver-restore" });
         restore.type = "button";
+        restore.dataset.focusKey = `restore:${text}`;
         restore.setAttribute("aria-label", `恢复为待办：${text}`);
         restore.setAttribute("title", "恢复为待办");
         setIcon(restore, "undo-2");
         restore.addEventListener("click", () => {
+          const keyboard = restore.matches(":focus-visible");
           restore.disabled = true;
+          if (keyboard) this.focusAfterRender = `status:${text}`;
           this.movingKey = { column: "todo", text, from: row.getBoundingClientRect() };
           void this.host.restore(entry.line).finally(() => this.scheduleRender());
         });
@@ -1019,7 +1129,11 @@ export class TodoFileView extends FileView {
       icon,
     );
     header.createDiv({ cls: "todo-archiver-section-title", text: title });
-    const badge = header.createDiv({ cls: "todo-archiver-badge", text: String(count) });
+    const badge = header.createDiv({
+      cls: "todo-archiver-badge",
+      text: String(count),
+      attr: { "aria-live": "polite" },
+    });
     if (prevCount !== undefined && prevCount !== count) {
       badge.classList.add("todo-archiver-badge-bump");
     }
@@ -1120,11 +1234,14 @@ export class TodoFileView extends FileView {
     const check = row.createEl("label", { cls: "todo-archiver-checkbox" });
     const box = check.createEl("input");
     box.type = "checkbox";
+    box.dataset.focusKey = `check:${task.text}`;
     box.setAttribute("aria-label", `标记完成：${task.text}`);
     check.createSpan({ cls: "todo-archiver-checkbox-mark", attr: { "aria-hidden": "true" } });
     box.addEventListener("change", () => {
       if (!box.checked || !file) return;
+      const keyboard = box.matches(":focus-visible");
       box.disabled = true;
+      if (keyboard) this.focusAfterRender = `restore:${task.text}`;
       this.movingKey = { column: "done", text: task.text, from: row.getBoundingClientRect() };
       row.classList.add("todo-archiver-row-completing");
       const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
@@ -1161,6 +1278,7 @@ export class TodoFileView extends FileView {
 
     const toggle = row.createEl("button", { cls: "todo-archiver-status" });
     toggle.type = "button";
+    toggle.dataset.focusKey = `status:${task.text}`;
     toggle.setAttribute(
       "aria-label",
       task.doing ? `移回未开始：${task.text}` : `开始进行：${task.text}`,
@@ -1169,7 +1287,9 @@ export class TodoFileView extends FileView {
     setIcon(toggle, task.doing ? "pause" : "play");
     toggle.addEventListener("click", () => {
       if (!file) return;
+      const keyboard = toggle.matches(":focus-visible");
       toggle.disabled = true;
+      if (keyboard) this.focusAfterRender = `status:${task.text}`;
       const target: Column = task.doing ? "todo" : "doing";
       this.movingKey = { column: target, text: task.text, from: row.getBoundingClientRect() };
       void this.host
@@ -1179,6 +1299,7 @@ export class TodoFileView extends FileView {
 
     const edit = row.createEl("button", { cls: "todo-archiver-edit" });
     edit.type = "button";
+    edit.dataset.focusKey = `edit:${task.text}`;
     edit.setAttribute("aria-label", `编辑：${task.text}`);
     edit.setAttribute("title", "编辑待办");
     setIcon(edit, "pencil");
@@ -1195,7 +1316,9 @@ export class TodoFileView extends FileView {
     setIcon(del, "trash-2");
     del.addEventListener("click", () => {
       if (!file) return;
+      const keyboard = del.matches(":focus-visible");
       del.disabled = true;
+      if (keyboard) this.focusAfterRender = "capture";
       void this.host.remove(file, task.line, task.index).finally(() => this.scheduleRender());
     });
   }
@@ -1225,9 +1348,11 @@ export class TodoFileView extends FileView {
       finished = true;
       input.disabled = true;
       const value = input.value.trim();
-      if (save && value && value !== task.text) {
+      const changed = save && value !== "" && value !== task.text;
+      if (changed) {
         await this.host.edit(file, task.line, task.index, value);
       }
+      this.focusAfterRender = `edit:${changed ? value : task.text}`;
       await this.render();
     };
 

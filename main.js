@@ -295,11 +295,50 @@ var ProjectModal = class extends import_obsidian.Modal {
     const draft = { ...initial };
     const fallbackColor2 = PROJECT_COLORS[0].key;
     if (!PROJECT_COLORS.some((item) => item.key === draft.color)) draft.color = fallbackColor2;
+    let nameInput;
     new import_obsidian.Setting(contentEl).setName("\u540D\u79F0").addText((text) => {
+      nameInput = text.inputEl;
       text.setPlaceholder("\u4F8B\u5982\uFF1A\u667A\u80FD\u5C0F\u8F66\u9879\u76EE").setValue(draft.name);
       text.inputEl.maxLength = 60;
-      text.onChange((value) => draft.name = value);
+      text.onChange((value) => {
+        draft.name = value;
+        text.inputEl.removeAttribute("aria-invalid");
+      });
+      text.inputEl.addEventListener("keydown", (event) => {
+        if (event.key === "Enter" && !event.isComposing) {
+          event.preventDefault();
+          save();
+        }
+      });
     });
+    const save = () => {
+      const name = draft.name.trim();
+      const fail = (message) => {
+        new import_obsidian.Notice(message);
+        nameInput.setAttribute("aria-invalid", "true");
+        nameInput.focus();
+      };
+      if (!name) {
+        fail(inboxMode ? "\u540D\u79F0\u4E0D\u80FD\u4E3A\u7A7A" : "\u9879\u76EE\u540D\u79F0\u4E0D\u80FD\u4E3A\u7A7A");
+        return;
+      }
+      if (/[\r\n]/.test(name) || /[📁📅➕✅]/.test(name)) {
+        fail("\u540D\u79F0\u4E0D\u80FD\u5305\u542B\u6362\u884C\u6216 \u{1F4C1} \u{1F4C5} \u2795 \u2705");
+        return;
+      }
+      if (name !== previousName && this.opts.existingNames.includes(name)) {
+        fail("\u5DF2\u5B58\u5728\u540C\u540D\u9879\u76EE");
+        return;
+      }
+      const meta = {
+        name,
+        color: draft.color,
+        desc: draft.desc.trim(),
+        due: draft.due.trim()
+      };
+      this.close();
+      void this.opts.onSubmit(meta, previousName);
+    };
     if (!inboxMode) {
       new import_obsidian.Setting(contentEl).setName("\u63CF\u8FF0").addText((text) => {
         text.setPlaceholder("\u53EF\u9009").setValue(draft.desc);
@@ -310,47 +349,57 @@ var ProjectModal = class extends import_obsidian.Modal {
         text.setValue(draft.due);
         text.onChange((value) => draft.due = value);
       });
-      new import_obsidian.Setting(contentEl).setName("\u989C\u8272").addDropdown((dropdown) => {
-        for (const color of PROJECT_COLORS) dropdown.addOption(color.key, color.label);
-        dropdown.setValue(draft.color);
-        dropdown.onChange((value) => draft.color = value);
+      const colorSetting = new import_obsidian.Setting(contentEl).setName("\u989C\u8272");
+      const swatches = colorSetting.controlEl.createDiv({
+        cls: "todo-archiver-color-swatches",
+        attr: { role: "group", "aria-label": "\u9879\u76EE\u989C\u8272" }
       });
+      const swatchButtons = [];
+      const syncSwatches = () => {
+        for (const button of swatchButtons) {
+          const active = button.dataset.color === draft.color;
+          button.classList.toggle("is-selected", active);
+          button.setAttribute("aria-pressed", String(active));
+        }
+      };
+      for (const color of PROJECT_COLORS) {
+        const swatch = swatches.createEl("button", {
+          cls: "todo-archiver-color-swatch",
+          attr: { type: "button", "aria-label": color.label, title: color.label }
+        });
+        swatch.dataset.color = color.key;
+        swatch.style.setProperty("--swatch", `var(--color-${color.key}, var(--interactive-accent))`);
+        swatch.addEventListener("click", () => {
+          draft.color = color.key;
+          syncSwatches();
+        });
+        swatchButtons.push(swatch);
+      }
+      syncSwatches();
     }
     const actions = new import_obsidian.Setting(contentEl);
     if (!inboxMode && previousName && this.opts.onDelete) {
+      const projectName = previousName;
+      const onDelete = this.opts.onDelete;
+      let armed = false;
       actions.addButton(
         (button) => button.setButtonText("\u5220\u9664\u9879\u76EE").setWarning().onClick(() => {
+          if (!armed) {
+            armed = true;
+            button.setButtonText(`\u786E\u8BA4\u5220\u9664\u300C${projectName}\u300D`);
+            return;
+          }
           this.close();
-          void this.opts.onDelete?.();
+          void onDelete();
         })
       );
     }
     actions.addButton((button) => button.setButtonText("\u53D6\u6D88").onClick(() => this.close()));
-    actions.addButton(
-      (button) => button.setButtonText("\u4FDD\u5B58").setCta().onClick(() => {
-        const name = draft.name.trim();
-        if (!name) {
-          new import_obsidian.Notice(inboxMode ? "\u540D\u79F0\u4E0D\u80FD\u4E3A\u7A7A" : "\u9879\u76EE\u540D\u79F0\u4E0D\u80FD\u4E3A\u7A7A");
-          return;
-        }
-        if (/[\r\n]/.test(name) || /[📁📅➕✅]/.test(name)) {
-          new import_obsidian.Notice("\u540D\u79F0\u4E0D\u80FD\u5305\u542B\u6362\u884C\u6216 \u{1F4C1} \u{1F4C5} \u2795 \u2705");
-          return;
-        }
-        if (name !== previousName && this.opts.existingNames.includes(name)) {
-          new import_obsidian.Notice("\u5DF2\u5B58\u5728\u540C\u540D\u9879\u76EE");
-          return;
-        }
-        const meta = {
-          name,
-          color: draft.color,
-          desc: draft.desc.trim(),
-          due: draft.due.trim()
-        };
-        this.close();
-        void this.opts.onSubmit(meta, previousName);
-      })
-    );
+    actions.addButton((button) => button.setButtonText("\u4FDD\u5B58").setCta().onClick(save));
+    window.setTimeout(() => {
+      nameInput.focus();
+      nameInput.select();
+    }, 0);
   }
   onClose() {
     this.contentEl.empty();
@@ -424,6 +473,7 @@ var TodoFileView = class extends import_obsidian2.FileView {
     this.projectEl = null;
     this.dragging = null;
     this.movingKey = null;
+    this.focusAfterRender = null;
     this.counts = null;
     this.mode = "dashboard";
     this.selectedProject = null;
@@ -465,8 +515,24 @@ var TodoFileView = class extends import_obsidian2.FileView {
     this.projectEl = null;
     this.dragging = null;
     this.movingKey = null;
+    this.focusAfterRender = null;
     this.counts = null;
     this.contentEl.empty();
+  }
+  /** 重渲染会重建 DOM；按 data-focus-key 把焦点还给操作前的控件。 */
+  restoreFocus(key, selection) {
+    if (!key) return;
+    const target = Array.from(
+      this.contentEl.querySelectorAll("[data-focus-key]")
+    ).find((el) => el.dataset.focusKey === key);
+    if (!target) return;
+    target.focus();
+    if (selection && target instanceof HTMLInputElement && target.selectionStart !== null && target.selectionEnd !== null) {
+      try {
+        target.setSelectionRange(selection[0], selection[1]);
+      } catch {
+      }
+    }
   }
   focusCapture() {
     if (!this.inputEl) {
@@ -635,6 +701,18 @@ var TodoFileView = class extends import_obsidian2.FileView {
     const openTotal = boardTasks.length;
     const progressTotal = openTotal + doneToday.length;
     const percent = progressTotal === 0 ? 0 : Math.round(doneToday.length / progressTotal * 100);
+    let restoreKey = this.focusAfterRender;
+    this.focusAfterRender = null;
+    let restoreSelection = null;
+    if (!restoreKey) {
+      const active = document.activeElement;
+      if (active instanceof HTMLElement && this.contentEl.contains(active) && active.matches(":focus-visible")) {
+        restoreKey = active.dataset.focusKey ?? null;
+        if (active instanceof HTMLInputElement && active.selectionStart !== null && active.selectionEnd !== null) {
+          restoreSelection = [active.selectionStart, active.selectionEnd];
+        }
+      }
+    }
     this.contentEl.empty();
     this.inputEl = null;
     this.dueEl = null;
@@ -646,7 +724,15 @@ var TodoFileView = class extends import_obsidian2.FileView {
     const root = content.createDiv({ cls: "todo-archiver-page" });
     const header = root.createDiv({ cls: "todo-archiver-header" });
     const heading = header.createDiv({ cls: "todo-archiver-heading" });
-    heading.createDiv({ cls: "todo-archiver-title", text: "\u5F85\u529E" });
+    if (this.mode === "board" && this.selectedProject !== null) {
+      heading.createDiv({ cls: "todo-archiver-title-eyebrow", text: "\u5F85\u529E" });
+      heading.createDiv({
+        cls: "todo-archiver-title",
+        text: projectLabel(this.selectedProject, this.inboxName)
+      });
+    } else {
+      heading.createDiv({ cls: "todo-archiver-title", text: "\u5F85\u529E" });
+    }
     const headingMeta = heading.createDiv({ cls: "todo-archiver-heading-meta" });
     const date = headingMeta.createDiv({ cls: "todo-archiver-date" });
     (0, import_obsidian2.setIcon)(
@@ -698,6 +784,7 @@ var TodoFileView = class extends import_obsidian2.FileView {
       this.renderDashboard(root, { todo, today, projects, stats });
     }
     this.applySearch();
+    this.restoreFocus(restoreKey, restoreSelection);
   }
   renderSidebar(sidebar, projects, archiveExists) {
     const brand = sidebar.createDiv({ cls: "todo-archiver-brand" });
@@ -708,7 +795,14 @@ var TodoFileView = class extends import_obsidian2.FileView {
     (0, import_obsidian2.setIcon)(brandIcon, "list-todo");
     const brandText = brand.createDiv({ cls: "todo-archiver-brand-text" });
     brandText.createDiv({ cls: "todo-archiver-brand-name", text: "\u5F85\u529E" });
-    brandText.createDiv({ cls: "todo-archiver-brand-sub", text: "PROJECT MANAGER" });
+    const openCount = projects.reduce(
+      (sum, item) => sum + item.stats.todo + item.stats.doing,
+      0
+    );
+    brandText.createDiv({
+      cls: "todo-archiver-brand-sub",
+      text: projects.length === 0 ? "\u8FD8\u6CA1\u6709\u9879\u76EE" : `${projects.length} \u4E2A\u9879\u76EE \xB7 ${openCount} \u6761\u5F85\u529E`
+    });
     const newBtn = sidebar.createEl("button", { cls: "todo-archiver-sidebar-new" });
     newBtn.type = "button";
     (0, import_obsidian2.setIcon)(
@@ -721,6 +815,7 @@ var TodoFileView = class extends import_obsidian2.FileView {
       cls: `todo-archiver-board-toggle${this.mode === "board" ? " is-active" : ""}`
     });
     toggle.type = "button";
+    toggle.dataset.focusKey = "board-toggle";
     toggle.setAttribute("aria-pressed", String(this.mode === "board"));
     (0, import_obsidian2.setIcon)(
       toggle.createSpan({ cls: "todo-archiver-toggle-icon", attr: { "aria-hidden": "true" } }),
@@ -745,13 +840,26 @@ var TodoFileView = class extends import_obsidian2.FileView {
     );
     const search = searchWrap.createEl("input", {
       cls: "todo-archiver-search",
-      attr: { placeholder: "\u641C\u7D22\u9879\u76EE\u2026", "aria-label": "\u641C\u7D22\u9879\u76EE" }
+      attr: {
+        placeholder: "\u641C\u7D22\u9879\u76EE\u2026",
+        "aria-label": "\u641C\u7D22\u9879\u76EE",
+        title: "\u6309\u540D\u79F0\u6216\u63CF\u8FF0\u7B5B\u9009\u9879\u76EE"
+      }
     });
     search.type = "search";
+    search.dataset.focusKey = "search";
     search.value = this.search;
     search.addEventListener("input", () => {
       this.search = search.value;
       this.applySearch();
+    });
+    search.addEventListener("keydown", (event) => {
+      if (event.key === "Escape" && search.value) {
+        event.preventDefault();
+        search.value = "";
+        this.search = "";
+        this.applySearch();
+      }
     });
     const listLabel = sidebar.createDiv({ cls: "todo-archiver-side-label" });
     listLabel.createSpan({ text: "\u9879\u76EE" });
@@ -763,6 +871,7 @@ var TodoFileView = class extends import_obsidian2.FileView {
         cls: `todo-archiver-side-item${this.mode === "board" && this.selectedProject === entry.key ? " is-active" : ""}`
       });
       item.type = "button";
+      item.dataset.focusKey = `side-item:${entry.key}`;
       item.style.setProperty("--todo-color", projectColor(entry));
       item.dataset.projectSearch = `${name} ${entry.meta?.desc ?? ""}`.toLowerCase();
       item.title = name;
@@ -776,6 +885,11 @@ var TodoFileView = class extends import_obsidian2.FileView {
     }
     if (projects.length === 0) {
       list.createDiv({ cls: "todo-archiver-side-empty", text: "\u8FD8\u6CA1\u6709\u9879\u76EE" });
+    } else {
+      list.createDiv({
+        cls: "todo-archiver-search-empty is-filtered-out",
+        text: "\u6CA1\u6709\u5339\u914D\u7684\u9879\u76EE"
+      });
     }
     const footer = sidebar.createDiv({ cls: "todo-archiver-sidebar-footer" });
     if (archiveExists) {
@@ -791,10 +905,15 @@ var TodoFileView = class extends import_obsidian2.FileView {
   }
   applySearch() {
     const query = this.search.trim().toLowerCase();
+    let matched = 0;
     this.contentEl.querySelectorAll("[data-project-search]").forEach((el) => {
       const haystack = el.dataset.projectSearch ?? "";
-      el.classList.toggle("is-filtered-out", query !== "" && !haystack.includes(query));
+      const hidden = query !== "" && !haystack.includes(query);
+      el.classList.toggle("is-filtered-out", hidden);
+      if (!hidden) matched += 1;
     });
+    const showEmpty = query !== "" && matched === 0;
+    this.contentEl.querySelectorAll(".todo-archiver-search-empty").forEach((el) => el.classList.toggle("is-filtered-out", !showEmpty));
   }
   async openProjectBoard(key) {
     if (this.mode === "board") {
@@ -827,9 +946,19 @@ var TodoFileView = class extends import_obsidian2.FileView {
         cls: "todo-archiver-empty-text",
         text: "\u8FD8\u6CA1\u6709\u9879\u76EE\uFF0C\u70B9\u300C\u65B0\u5EFA\u9879\u76EE\u300D\u6216\u5728\u770B\u677F\u91CC\u8BB0\u4E00\u6761\u5F85\u529E"
       });
+      const action = empty.createEl("button", {
+        cls: "todo-archiver-empty-action mod-cta",
+        text: "\u65B0\u5EFA\u9879\u76EE"
+      });
+      action.type = "button";
+      action.addEventListener("click", () => this.openProjectModal());
     } else {
       const grid = main.createDiv({ cls: "todo-archiver-project-grid" });
       for (const entry of projects) this.renderProjectCard(grid, entry, today);
+      main.createDiv({
+        cls: "todo-archiver-search-empty is-filtered-out",
+        text: "\u6CA1\u6709\u5339\u914D\u7684\u9879\u76EE"
+      });
     }
     const side = dash.createDiv({ cls: "todo-archiver-dash-side" });
     const upcomingCard = side.createDiv({ cls: "todo-archiver-side-card" });
@@ -864,7 +993,10 @@ var TodoFileView = class extends import_obsidian2.FileView {
           cls: `todo-archiver-upcoming-date ${label.cls}`.trim(),
           text: label.text
         });
-        const open = () => void this.openProjectBoard(key);
+        const open = () => {
+          this.focusAfterRender = "capture";
+          void this.openProjectBoard(key);
+        };
         row.addEventListener("click", open);
         row.addEventListener("keydown", (event) => {
           if (event.key === "Enter" || event.key === " ") {
@@ -900,19 +1032,22 @@ var TodoFileView = class extends import_obsidian2.FileView {
     const { key, meta, stats } = entry;
     const name = projectLabel(key, this.inboxName);
     const card = parent.createDiv({ cls: "todo-archiver-project-card" });
-    card.tabIndex = 0;
-    card.setAttribute("role", "button");
-    card.setAttribute("aria-label", `\u6253\u5F00\u9879\u76EE\uFF1A${name}`);
     card.style.setProperty("--todo-color", projectColor(entry));
     card.dataset.projectSearch = `${name} ${meta?.desc ?? ""}`.toLowerCase();
     const top = card.createDiv({ cls: "todo-archiver-project-card-top" });
     top.createSpan({ cls: "todo-archiver-dot", attr: { "aria-hidden": "true" } });
-    top.createSpan({ cls: "todo-archiver-project-name", text: name });
+    const openBtn = top.createEl("button", {
+      cls: "todo-archiver-project-name",
+      text: name,
+      attr: { "aria-label": `\u6253\u5F00\u9879\u76EE\uFF1A${name}`, title: name }
+    });
+    openBtn.type = "button";
     const status = projectStatus(stats);
     top.createSpan({ cls: `todo-archiver-status-pill ${status.cls}`, text: status.text });
     {
       const edit = top.createEl("button", { cls: "todo-archiver-project-edit" });
       edit.type = "button";
+      edit.dataset.focusKey = `card-edit:${key}`;
       edit.setAttribute("aria-label", key === "" ? "\u91CD\u547D\u540D\u6536\u4EF6\u7BB1" : `\u7F16\u8F91\u9879\u76EE\uFF1A${name}`);
       edit.setAttribute("title", key === "" ? "\u91CD\u547D\u540D\u6536\u4EF6\u7BB1" : "\u7F16\u8F91\u9879\u76EE");
       (0, import_obsidian2.setIcon)(edit, "pencil");
@@ -942,14 +1077,9 @@ var TodoFileView = class extends import_obsidian2.FileView {
       cls: "todo-archiver-project-percent",
       text: `${stats.percent}%`
     });
-    const open = () => void this.openProjectBoard(key);
-    card.addEventListener("click", open);
-    card.addEventListener("keydown", (event) => {
-      if (event.target !== card) return;
-      if (event.key === "Enter" || event.key === " ") {
-        event.preventDefault();
-        open();
-      }
+    card.addEventListener("click", (event) => {
+      if (event.detail === 0) this.focusAfterRender = "capture";
+      void this.openProjectBoard(key);
     });
   }
   openProjectModal(entry) {
@@ -1023,6 +1153,7 @@ var TodoFileView = class extends import_obsidian2.FileView {
       (0, import_obsidian2.setIcon)(clear, "x");
       clear.addEventListener("click", () => {
         this.selectedProject = null;
+        this.focusAfterRender = "capture";
         void this.render();
       });
     } else {
@@ -1037,6 +1168,7 @@ var TodoFileView = class extends import_obsidian2.FileView {
     input.type = "text";
     input.placeholder = "\u8BB0\u4E00\u6761\u5F85\u529E\u2026";
     input.setAttribute("aria-label", "\u65B0\u5F85\u529E");
+    input.dataset.focusKey = "capture";
     input.value = draft;
     this.inputEl = input;
     const projectSelect = capture.createEl("select", {
@@ -1129,6 +1261,12 @@ var TodoFileView = class extends import_obsidian2.FileView {
           "check-circle"
         );
         empty.createDiv({ cls: "todo-archiver-empty-text", text: "\u6CA1\u6709\u5F85\u529E\uFF0C\u8BB0\u4E00\u6761\uFF1F" });
+        const action = empty.createEl("button", {
+          cls: "todo-archiver-empty-action mod-cta",
+          text: "\u8BB0\u4E00\u6761\u5F85\u529E"
+        });
+        action.type = "button";
+        action.addEventListener("click", () => this.inputEl?.focus());
       } else {
         todoCol.body.createDiv({
           cls: "todo-archiver-col-empty",
@@ -1186,11 +1324,14 @@ var TodoFileView = class extends import_obsidian2.FileView {
         });
         const restore = row.createEl("button", { cls: "todo-archiver-restore" });
         restore.type = "button";
+        restore.dataset.focusKey = `restore:${text}`;
         restore.setAttribute("aria-label", `\u6062\u590D\u4E3A\u5F85\u529E\uFF1A${text}`);
         restore.setAttribute("title", "\u6062\u590D\u4E3A\u5F85\u529E");
         (0, import_obsidian2.setIcon)(restore, "undo-2");
         restore.addEventListener("click", () => {
+          const keyboard = restore.matches(":focus-visible");
           restore.disabled = true;
+          if (keyboard) this.focusAfterRender = `status:${text}`;
           this.movingKey = { column: "todo", text, from: row.getBoundingClientRect() };
           void this.host.restore(entry.line).finally(() => this.scheduleRender());
         });
@@ -1205,7 +1346,11 @@ var TodoFileView = class extends import_obsidian2.FileView {
       icon
     );
     header.createDiv({ cls: "todo-archiver-section-title", text: title });
-    const badge = header.createDiv({ cls: "todo-archiver-badge", text: String(count) });
+    const badge = header.createDiv({
+      cls: "todo-archiver-badge",
+      text: String(count),
+      attr: { "aria-live": "polite" }
+    });
     if (prevCount !== void 0 && prevCount !== count) {
       badge.classList.add("todo-archiver-badge-bump");
     }
@@ -1293,11 +1438,14 @@ var TodoFileView = class extends import_obsidian2.FileView {
     const check = row.createEl("label", { cls: "todo-archiver-checkbox" });
     const box = check.createEl("input");
     box.type = "checkbox";
+    box.dataset.focusKey = `check:${task.text}`;
     box.setAttribute("aria-label", `\u6807\u8BB0\u5B8C\u6210\uFF1A${task.text}`);
     check.createSpan({ cls: "todo-archiver-checkbox-mark", attr: { "aria-hidden": "true" } });
     box.addEventListener("change", () => {
       if (!box.checked || !file) return;
+      const keyboard = box.matches(":focus-visible");
       box.disabled = true;
+      if (keyboard) this.focusAfterRender = `restore:${task.text}`;
       this.movingKey = { column: "done", text: task.text, from: row.getBoundingClientRect() };
       row.classList.add("todo-archiver-row-completing");
       const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
@@ -1331,6 +1479,7 @@ var TodoFileView = class extends import_obsidian2.FileView {
     }
     const toggle = row.createEl("button", { cls: "todo-archiver-status" });
     toggle.type = "button";
+    toggle.dataset.focusKey = `status:${task.text}`;
     toggle.setAttribute(
       "aria-label",
       task.doing ? `\u79FB\u56DE\u672A\u5F00\u59CB\uFF1A${task.text}` : `\u5F00\u59CB\u8FDB\u884C\uFF1A${task.text}`
@@ -1339,13 +1488,16 @@ var TodoFileView = class extends import_obsidian2.FileView {
     (0, import_obsidian2.setIcon)(toggle, task.doing ? "pause" : "play");
     toggle.addEventListener("click", () => {
       if (!file) return;
+      const keyboard = toggle.matches(":focus-visible");
       toggle.disabled = true;
+      if (keyboard) this.focusAfterRender = `status:${task.text}`;
       const target = task.doing ? "todo" : "doing";
       this.movingKey = { column: target, text: task.text, from: row.getBoundingClientRect() };
       void this.host.setStatus(file, task.line, task.index, target === "doing").then(() => this.render());
     });
     const edit = row.createEl("button", { cls: "todo-archiver-edit" });
     edit.type = "button";
+    edit.dataset.focusKey = `edit:${task.text}`;
     edit.setAttribute("aria-label", `\u7F16\u8F91\uFF1A${task.text}`);
     edit.setAttribute("title", "\u7F16\u8F91\u5F85\u529E");
     (0, import_obsidian2.setIcon)(edit, "pencil");
@@ -1361,7 +1513,9 @@ var TodoFileView = class extends import_obsidian2.FileView {
     (0, import_obsidian2.setIcon)(del, "trash-2");
     del.addEventListener("click", () => {
       if (!file) return;
+      const keyboard = del.matches(":focus-visible");
       del.disabled = true;
+      if (keyboard) this.focusAfterRender = "capture";
       void this.host.remove(file, task.line, task.index).finally(() => this.scheduleRender());
     });
   }
@@ -1381,9 +1535,11 @@ var TodoFileView = class extends import_obsidian2.FileView {
       finished = true;
       input.disabled = true;
       const value = input.value.trim();
-      if (save && value && value !== task.text) {
+      const changed = save && value !== "" && value !== task.text;
+      if (changed) {
         await this.host.edit(file, task.line, task.index, value);
       }
+      this.focusAfterRender = `edit:${changed ? value : task.text}`;
       await this.render();
     };
     input.addEventListener("keydown", (event) => {
